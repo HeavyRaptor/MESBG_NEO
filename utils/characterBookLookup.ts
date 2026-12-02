@@ -11,6 +11,14 @@ export const ARMY_GUIDE_IDS = [
   'armies-middle-earth',
 ] as const;
 
+/**
+ * Huge OCR PDFs — never run on-device PdfBox text extract (OOM ~200MB heap).
+ * Profile pages come only from assets/books/profilePageIndex.json.
+ */
+export const PDF_STATIC_INDEX_ONLY_IDS = new Set<string>([
+  'armies-middle-earth',
+]);
+
 /** Offline name→page map for OCR-heavy PDFs (generated via pdftotext). */
 type ProfilePageIndex = {
   entries: Record<
@@ -147,6 +155,20 @@ function hasTitleLine(raw: string, variant: string): boolean {
   return re.test(raw);
 }
 
+/** Distinctive ", Epithet" form — e.g. Master Burglar / Ageing Hobbit. */
+function commaEpithet(displayName: string): string | null {
+  const idx = displayName.indexOf(',');
+  if (idx < 0) {
+    return null;
+  }
+  const epithet = normalize(displayName.slice(idx + 1));
+  return epithet || null;
+}
+
+function beforeCommaBase(displayName: string): string {
+  return normalize(displayName.split(',')[0].replace(/\([^)]*\)/g, ' '));
+}
+
 /**
  * Score how likely `text` is the profile sheet for `displayName`.
  * Mentions without profile chrome stay well below MIN_PROFILE_SCORE.
@@ -156,6 +178,14 @@ export function scoreProfilePage(text: string, displayName: string): number {
   const nt = ` ${normalize(raw)} `;
   const variants = nameVariants(displayName);
   const baseName = normalize(displayName.replace(/\([^)]*\)/g, ' '));
+  const epithet = commaEpithet(displayName);
+  const baseOnly = epithet ? beforeCommaBase(displayName) : '';
+  // Epithet forms must appear on the page — otherwise "Bilbo Baggins, Master
+  // Burglar" matches the Ageing Hobbit sheet via the shared "Bilbo Baggins" header.
+  const pageHasEpithet =
+    !epithet ||
+    nt.includes(` ${epithet} `) ||
+    nt.includes(` ${normalize(displayName)} `);
   let best = 0;
 
   for (const variant of variants) {
@@ -170,17 +200,20 @@ export function scoreProfilePage(text: string, displayName: string): number {
     const tokenCount = variant.split(' ').filter(Boolean).length;
     let score = tokenCount >= 2 ? 15 : 5; // short aliases need stronger chrome
     let strongHeader = false;
+    const isBaseOnlyVariant = Boolean(epithet && variant === baseOnly);
 
     // "NAME …… N POINTS" header — strongest signal.
     // Use [\s\S] so OCR line-breaks / leader dots still match.
+    // Base-only variants of ", Epithet" names must not claim strong header:
+    // "Bilbo Baggins …… 45 POINTS" on the Ageing sheet is the wrong form.
     const headerRe = new RegExp(
       `${escapeRe(variant).replace(/ /g, '\\s+')}[\\s\\S]{0,80}?\\d+\\s*points`,
       'i',
     );
-    if (headerRe.test(nt)) {
+    if (!isBaseOnlyVariant && headerRe.test(nt)) {
       score += 130;
       strongHeader = true;
-    } else if (hasTitleLine(raw, variant)) {
+    } else if (!isBaseOnlyVariant && hasTitleLine(raw, variant)) {
       // Fixed-layout / OCR pages often title the sheet without a readable POINTS.
       score += 120;
       strongHeader = true;
@@ -237,11 +270,30 @@ export function scoreProfilePage(text: string, displayName: string): number {
       score -= 80;
     }
 
+    // Sibling comma forms: looking up Master Burglar must not win on
+    // "Bilbo Baggins, Ageing Hobbit …… N POINTS".
+    if (epithet && baseOnly) {
+      const siblingHeader = new RegExp(
+        `${escapeRe(baseOnly).replace(/ /g, '\\s+')}\\s*,\\s*(?!${escapeRe(
+          epithet,
+        ).replace(/ /g, '\\s+')})[\\s\\S]{0,60}?\\d+\\s*points`,
+        'i',
+      );
+      if (siblingHeader.test(nt)) {
+        score -= 160;
+      }
+    }
+
     // Short alias alone on a page without a real title/POINTS header → reject-ish
     if (tokenCount < 2 && !strongHeader) {
       score = Math.min(score, 40);
     } else if (tokenCount < 2 && score < MIN_PROFILE_SCORE) {
       score = Math.min(score, 40);
+    }
+
+    // Base-only match for an epithet name without the epithet on the page.
+    if (isBaseOnlyVariant || !pageHasEpithet) {
+      score = Math.min(score, MIN_PROFILE_SCORE - 1);
     }
 
     best = Math.max(best, score);
@@ -295,8 +347,19 @@ async function pagesForBook(
     }
     loaded = {format, pages};
   } else {
-    const pages = await bookDocuments.extractPdfPageTexts(bookId);
-    loaded = {format, pages: pages ?? []};
+    const leaf = (path.split('/').pop() ?? '').toLowerCase();
+    const looksLikeMeScan =
+      PDF_STATIC_INDEX_ONLY_IDS.has(bookId) ||
+      leaf.includes('middle-earth') ||
+      leaf.includes('middle_earth') ||
+      leaf.includes('middleearth');
+    if (looksLikeMeScan) {
+      // Guard: never load the ~230MB OCR PDF into PdfBox.
+      loaded = {format, pages: []};
+    } else {
+      const pages = await bookDocuments.extractPdfPageTexts(bookId);
+      loaded = {format, pages: pages ?? []};
+    }
   }
   if (loaded) {
     PAGE_TEXT_CACHE[cacheKey] = loaded;
@@ -424,12 +487,15 @@ export async function lookupCharacterInArmyGuides(
     if (!path) {
       continue;
     }
-    // Skip live PDF extract when static index already covered this book —
-    // Armies of Middle-earth is a ~230MB OCR scan; PdfBox often fails/OOM.
+    const format = formatFromPath(path);
+    const leaf = (path.split('/').pop() ?? '').toLowerCase();
+    // Never PdfBox-extract the Middle-earth OCR scan (OOM on import+lookup).
     if (
-      winner?.bookId === bookId &&
-      formatFromPath(path) === 'pdf' &&
-      findStaticIndexEntry(displayName)?.bookId === bookId
+      format === 'pdf' &&
+      (PDF_STATIC_INDEX_ONLY_IDS.has(bookId) ||
+        leaf.includes('middle-earth') ||
+        leaf.includes('middle_earth') ||
+        leaf.includes('middleearth'))
     ) {
       continue;
     }

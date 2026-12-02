@@ -30,7 +30,7 @@ const OFFICIAL_IDS = new Set(OFFICIAL_CATALOG.map(b => b.id));
 
 const OTHER_BOOKS_KEY = '@mesbg/otherBooks/v1';
 // Bump when lookup sources/scorer change so stale hits+misses clear.
-const CHAR_BOOK_CACHE_KEY = '@mesbg/characterBookCache/v5';
+const CHAR_BOOK_CACHE_KEY = '@mesbg/characterBookCache/v6';
 
 export type OtherBookMeta = {
   id: string;

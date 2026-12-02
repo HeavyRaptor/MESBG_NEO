@@ -382,9 +382,25 @@ class BookDocumentsModule(private val reactContext: ReactApplicationContext) :
   @ReactMethod
   fun extractPdfPageTexts(bookId: String, promise: Promise) {
     try {
+      // Hard block: this scan OOMs the 192MB app heap if loaded into PdfBox.
+      if (bookId == "armies-middle-earth") {
+        promise.reject(
+            "E_PDF_TOO_LARGE",
+            "Use bundled profilePageIndex for Armies of Middle-earth",
+        )
+        return
+      }
       val pdf = File(booksDir(), "$bookId.pdf")
       if (!pdf.exists()) {
         promise.reject("E_MISSING", "PDF not imported")
+        return
+      }
+      // Refuse pathological sizes even for other PDFs.
+      if (pdf.length() > 80L * 1024L * 1024L) {
+        promise.reject(
+            "E_PDF_TOO_LARGE",
+            "PDF too large for on-device text extract (${pdf.length()} bytes)",
+        )
         return
       }
       val cacheDir = File(booksDir(), "$bookId-pdf-text")
@@ -406,8 +422,6 @@ class BookDocumentsModule(private val reactContext: ReactApplicationContext) :
       }
       deleteRecursively(cacheDir)
       cacheDir.mkdirs()
-      // Note: huge OCR scans (Armies of Middle-earth ~230MB) often OOM here.
-      // Profile lookup prefers assets/books/profilePageIndex.json for that book.
       com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(reactContext)
       com.tom_roush.pdfbox.pdmodel.PDDocument.load(pdf).use { doc ->
         val stripper = com.tom_roush.pdfbox.text.PDFTextStripper()
@@ -421,6 +435,9 @@ class BookDocumentsModule(private val reactContext: ReactApplicationContext) :
       }
       marker.writeText("1")
       promise.resolve(pagesOut)
+    } catch (e: OutOfMemoryError) {
+      System.gc()
+      promise.reject("E_PDF_OOM", "PDF text extract ran out of memory", e)
     } catch (e: Exception) {
       promise.reject("E_PDF_TEXT", e.message, e)
     }
