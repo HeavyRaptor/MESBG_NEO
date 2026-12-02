@@ -16,6 +16,8 @@ interface CharacterCardProps {
   onToggleCollapsed?: () => void;
   /** Drop outer horizontal margins when parent lays out a grid. */
   flush?: boolean;
+  /** Tablet grid: ellipsize after two lines (phone leaves name uncapped). */
+  clampName?: boolean;
 }
 
 export const CharacterCard: React.FC<CharacterCardProps> = ({
@@ -27,6 +29,7 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
   collapsed = false,
   onToggleCollapsed,
   flush = false,
+  clampName = false,
 }) => {
   const theme = useTheme();
   const {incrementCharacterStat, decrementCharacterStat, deleteCharacter} =
@@ -83,10 +86,19 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
             collapsed ? styles.cardContentCollapsed : styles.cardContent
           }>
           <View style={styles.header}>
-            <Text
-              style={[styles.name, {color: theme.colors.onSurface, flex: 1}]}>
-              {character.name}
-            </Text>
+            <View style={clampName ? styles.nameSlotClamped : styles.nameSlot}>
+              <Text
+                style={[
+                  styles.name,
+                  clampName && styles.nameClamped,
+                  {color: theme.colors.onSurface},
+                ]}
+                numberOfLines={clampName ? 2 : undefined}
+                ellipsizeMode={clampName ? 'tail' : undefined}
+                accessibilityLabel={character.name}>
+                {character.name}
+              </Text>
+            </View>
             {!collapsed && (
               <View style={styles.actions}>
                 <Action label="↑" onPress={() => onMoveUp?.()} disabled={isFirst} />
@@ -183,10 +195,27 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 4,
   },
+  nameSlot: {
+    flex: 1,
+  },
+  // Tablet: pack up to 2 lines into ~one normal title height (room for descenders).
+  nameSlotClamped: {
+    flex: 1,
+    height: 26,
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
   name: {
     fontSize: 15,
     fontWeight: '700',
     letterSpacing: 0.3,
+  },
+  nameClamped: {
+    fontSize: 11,
+    // Must clear fontSize or g/y/p get clipped on Android.
+    lineHeight: 13,
+    letterSpacing: 0.2,
+    includeFontPadding: false,
   },
   actions: {
     flexDirection: 'row',

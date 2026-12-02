@@ -19,7 +19,7 @@ export const CharacterList: React.FC<CharacterListProps> = ({
   const {seedDemoArmies} = useArmy();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const {columns, width} = useContentLayout();
+  const {columns} = useContentLayout();
   const [collapsedCards, setCollapsedCards] = useState<Set<string>>(new Set());
   // Keep the button clear of the gesture/nav bar; background still paints edge-to-edge.
   const addButtonBottomPad = 12 + Math.max(insets.bottom, 0);
@@ -111,9 +111,18 @@ export const CharacterList: React.FC<CharacterListProps> = ({
   const listPad = 16;
   const columnGap = 10;
   const rowGap = 12;
-  const cellWidth = useGrid
-    ? (width - listPad * 2 - columnGap * (columns - 1)) / columns
-    : undefined;
+
+  const gridRows: {character: (typeof characters)[number]; index: number}[][] =
+    [];
+  if (useGrid) {
+    for (let i = 0; i < characters.length; i += columns) {
+      gridRows.push(
+        characters
+          .slice(i, i + columns)
+          .map((character, offset) => ({character, index: i + offset})),
+      );
+    }
+  }
 
   return (
     <View style={styles.container}>
@@ -126,40 +135,50 @@ export const CharacterList: React.FC<CharacterListProps> = ({
           CHARACTERS
         </Text>
 
-        <View
-          style={
-            useGrid
-              ? [styles.grid, {paddingHorizontal: listPad}]
-              : styles.stack
-          }>
-          {characters.map((character, index) => {
-            const endOfRow = (index + 1) % columns === 0;
-            return (
+        {useGrid ? (
+          <View style={[styles.grid, {paddingHorizontal: listPad}]}>
+            {gridRows.map((row, rowIndex) => (
               <View
-                key={character.id}
-                style={
-                  useGrid
-                    ? {
-                        width: cellWidth,
-                        marginRight: endOfRow ? 0 : columnGap,
-                        marginBottom: rowGap,
-                      }
-                    : undefined
-                }>
-                <CharacterCard
-                  character={character}
-                  onMoveUp={() => handleMoveUp(index)}
-                  onMoveDown={() => handleMoveDown(index)}
-                  isFirst={index === 0}
-                  isLast={index === characters.length - 1}
-                  collapsed={collapsedCards.has(character.id)}
-                  onToggleCollapsed={() => toggleCollapsed(character.id)}
-                  flush={useGrid}
-                />
+                key={`row-${rowIndex}`}
+                style={[styles.gridRow, {gap: columnGap, marginBottom: rowGap}]}>
+                {row.map(({character, index}) => (
+                  <View key={character.id} style={styles.gridCell}>
+                    <CharacterCard
+                      character={character}
+                      onMoveUp={() => handleMoveUp(index)}
+                      onMoveDown={() => handleMoveDown(index)}
+                      isFirst={index === 0}
+                      isLast={index === characters.length - 1}
+                      collapsed={collapsedCards.has(character.id)}
+                      onToggleCollapsed={() => toggleCollapsed(character.id)}
+                      flush
+                      clampName
+                    />
+                  </View>
+                ))}
+                {/* Keep incomplete last row columns aligned. */}
+                {Array.from({length: columns - row.length}).map((_, pad) => (
+                  <View key={`pad-${rowIndex}-${pad}`} style={styles.gridCell} />
+                ))}
               </View>
-            );
-          })}
-        </View>
+            ))}
+          </View>
+        ) : (
+          <View style={styles.stack}>
+            {characters.map((character, index) => (
+              <CharacterCard
+                key={character.id}
+                character={character}
+                onMoveUp={() => handleMoveUp(index)}
+                onMoveDown={() => handleMoveDown(index)}
+                isFirst={index === 0}
+                isLast={index === characters.length - 1}
+                collapsed={collapsedCards.has(character.id)}
+                onToggleCollapsed={() => toggleCollapsed(character.id)}
+              />
+            ))}
+          </View>
+        )}
       </ScrollView>
 
       <AddButton />
@@ -186,9 +205,15 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
   },
   grid: {
+    flexDirection: 'column',
+  },
+  gridRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'flex-start',
+  },
+  gridCell: {
+    flex: 1,
+    minWidth: 0,
   },
   stack: {
     flexDirection: 'column',

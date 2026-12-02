@@ -1,9 +1,11 @@
-import React, {useEffect, useMemo, useState} from 'react';
-import {Keyboard, ScrollView, StyleSheet, View} from 'react-native';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
+import {Keyboard, ScrollView, StyleSheet, TextInput as RNTextInput, View} from 'react-native';
 import {Button, Dialog, Text, TextInput, useTheme} from 'react-native-paper';
 import {NOTHING_RED} from '../../constants/nothingTheme';
+import {useArmy} from '../../context/ArmyContext';
 import {useCharacters} from '../../context/CharacterContext';
 import {useContentLayout} from '../../hooks/useContentLayout';
+import {ArmyFaction} from '../../types/army';
 
 interface CharacterStat {
   statType: 'Wounds' | 'Might' | 'Will' | 'Fate';
@@ -15,11 +17,47 @@ interface AddCharacterFormProps {
   onDismiss: () => void;
 }
 
+/** Curated catalog names for faction-flavored search placeholders. */
+const PLACEHOLDER_POOLS: Record<ArmyFaction, string[]> = {
+  good: [
+    'Aragorn (Strider)',
+    'Gimli, Son of Gloin',
+    'Legolas Greenleaf',
+    'Frodo Baggins',
+    'Gandalf the Grey',
+    'Boromir of Gondor',
+    'Theoden, King of Rohan',
+    'Eomer, Marshal of the Riddermark',
+    'Elrond, Master of Rivendell',
+    'Samwise Gamgee',
+  ],
+  evil: [
+    'Lurtz, Uruk-hai Scout Captain',
+    'Gorbag, Orc Captain',
+    'Shagrat, Captain of Cirith Ungol',
+    'The Witch-King of Angmar A',
+    'Saruman',
+    'Gothmog, Lieutenant of Sauron',
+    'The Mouth of Sauron',
+    'Grishnakh, Orc Captain',
+    'Buhrdur, Hill Troll Chieftain',
+    'Wild Warg Chieftain',
+  ],
+};
+
+function pickRandom(names: string[]): string | undefined {
+  if (names.length === 0) {
+    return undefined;
+  }
+  return names[Math.floor(Math.random() * names.length)];
+}
+
 export const AddCharacterForm: React.FC<AddCharacterFormProps> = ({
   visible,
   onDismiss,
 }) => {
   const {addCharacter} = useCharacters();
+  const {activeFaction} = useArmy();
   const theme = useTheme();
   const {dialogMaxWidth} = useContentLayout();
 
@@ -31,6 +69,8 @@ export const AddCharacterForm: React.FC<AddCharacterFormProps> = ({
   const [autocompleteInput, setAutocompleteInput] = useState('');
   const [errors, setErrors] = useState<{name?: string}>({});
   const [characterData, setCharacterData] = useState<any[]>([]);
+  const [searchPlaceholder, setSearchPlaceholder] = useState('Search…');
+  const searchInputRef = useRef<RNTextInput>(null);
 
   useEffect(() => {
     try {
@@ -46,13 +86,34 @@ export const AddCharacterForm: React.FC<AddCharacterFormProps> = ({
     [characterData],
   );
 
+  const nameSet = useMemo(() => new Set(characterNames), [characterNames]);
+
+  useEffect(() => {
+    if (!visible) {
+      return;
+    }
+    const pool = PLACEHOLDER_POOLS[activeFaction].filter(n => nameSet.has(n));
+    const example =
+      pickRandom(pool) ?? pickRandom(characterNames) ?? 'Aragorn (Strider)';
+    setSearchPlaceholder(example);
+
+    // After the dialog mounts/animates, focus search so typing starts immediately.
+    const t = setTimeout(() => {
+      searchInputRef.current?.focus();
+    }, 100);
+    return () => clearTimeout(t);
+  }, [visible, activeFaction, nameSet, characterNames]);
+
   const filteredSuggestions = useMemo(() => {
     if (!autocompleteInput) {
-      return characterNames;
+      return [];
     }
     const lower = autocompleteInput.toLowerCase();
     return characterNames.filter((n: string) => n.toLowerCase().includes(lower));
   }, [autocompleteInput, characterNames]);
+
+  const showSuggestions =
+    filteredSuggestions.length > 0 && !!autocompleteInput;
 
   const handleCharacterSelect = (selectedName: string) => {
     Keyboard.dismiss();
@@ -131,19 +192,26 @@ export const AddCharacterForm: React.FC<AddCharacterFormProps> = ({
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag">
-          <View style={styles.section}>
+          <View
+            style={[
+              styles.searchSection,
+              (showSuggestions || !!name) && styles.searchSectionSpaced,
+            ]}>
             <TextInput
-              placeholder="Type character name..."
+              ref={searchInputRef}
+              label="Character Search"
+              placeholder={searchPlaceholder}
               value={autocompleteInput}
               onChangeText={setAutocompleteInput}
               mode="outlined"
-              style={styles.input}
+              style={styles.searchInput}
               outlineColor={theme.colors.outlineVariant}
               activeOutlineColor={NOTHING_RED}
               textColor={theme.colors.onSurface}
               placeholderTextColor={theme.colors.onSurfaceVariant}
+              autoFocus={visible}
             />
-            {filteredSuggestions.length > 0 && !!autocompleteInput && (
+            {showSuggestions && (
               <View
                 style={[
                   styles.suggestionsList,
@@ -259,8 +327,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 12,
   },
-  section: {
+  searchSection: {
+    marginBottom: 0,
+  },
+  searchSectionSpaced: {
     marginBottom: 16,
+  },
+  searchInput: {
+    backgroundColor: 'transparent',
   },
   input: {
     marginBottom: 16,
@@ -268,8 +342,7 @@ const styles = StyleSheet.create({
   },
   suggestionsList: {
     borderWidth: 1,
-    marginTop: -8,
-    marginBottom: 16,
+    marginTop: 8,
   },
   suggestionItem: {
     justifyContent: 'flex-start',
