@@ -1,7 +1,8 @@
-import React from 'react';
+import React, {useEffect} from 'react';
 import {Pressable, StyleSheet, View} from 'react-native';
 import {Text, useTheme} from 'react-native-paper';
 import {NOTHING_RED} from '../../constants/nothingTheme';
+import {useBooks} from '../../context/BookContext';
 import {useCharacters} from '../../context/CharacterContext';
 import {Character} from '../../types/army';
 import {CompactStatCounter} from './CompactStatCounter';
@@ -34,6 +35,15 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
   const theme = useTheme();
   const {incrementCharacterStat, decrementCharacterStat, deleteCharacter} =
     useCharacters();
+  const {canOpenCharacter, openCharacterBook, ensureCharacterBookLookup} =
+    useBooks();
+  const showBook = canOpenCharacter(character.name);
+
+  // Resolve / retry book page when the card appears (covers sticky misses +
+  // characters added without tapping an autocomplete row).
+  useEffect(() => {
+    ensureCharacterBookLookup(character.name).catch(() => undefined);
+  }, [character.name, ensureCharacterBookLookup]);
 
   const Action = ({
     label,
@@ -101,6 +111,55 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
             </View>
             {!collapsed && (
               <View style={styles.actions}>
+                {showBook ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Open character profile"
+                    onPress={e => {
+                      e.stopPropagation?.();
+                      openCharacterBook(character.name).catch(err =>
+                        console.warn('Open book failed', err),
+                      );
+                    }}
+                    style={({pressed}) => [
+                      styles.action,
+                      styles.infoBtn,
+                      {
+                        borderColor: theme.colors.outline,
+                        opacity: pressed ? 0.65 : 1,
+                      },
+                    ]}>
+                    {/* Serif lowercase i: tittle, left top lip, stem, bilateral foot */}
+                    <View style={styles.infoGlyph}>
+                      <View
+                        style={[
+                          styles.infoDot,
+                          {backgroundColor: theme.colors.onSurface},
+                        ]}
+                      />
+                      <View style={styles.infoBody}>
+                        <View
+                          style={[
+                            styles.infoTopLip,
+                            {backgroundColor: theme.colors.onSurface},
+                          ]}
+                        />
+                        <View
+                          style={[
+                            styles.infoStem,
+                            {backgroundColor: theme.colors.onSurface},
+                          ]}
+                        />
+                        <View
+                          style={[
+                            styles.infoFoot,
+                            {backgroundColor: theme.colors.onSurface},
+                          ]}
+                        />
+                      </View>
+                    </View>
+                  </Pressable>
+                ) : null}
                 <Action label="↑" onPress={() => onMoveUp?.()} disabled={isFirst} />
                 <Action
                   label="↓"
@@ -220,19 +279,61 @@ const styles = StyleSheet.create({
   actions: {
     flexDirection: 'row',
     gap: 4,
+    alignItems: 'center',
   },
   action: {
     borderWidth: 1,
     paddingHorizontal: 8,
-    paddingVertical: 6,
     minWidth: 32,
+    height: 30,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   actionLabel: {
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.5,
+    includeFontPadding: false,
   },
+  // Same box as ↑/↓ (32×30); smaller serif i.
+  infoBtn: {
+    width: 32,
+    paddingHorizontal: 0,
+  },
+  infoGlyph: {
+    alignItems: 'center',
+    height: 11,
+    width: 6,
+  },
+  infoDot: {
+    width: 2,
+    height: 2,
+    marginBottom: 1,
+  },
+  infoBody: {
+    width: 6,
+    height: 8,
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+  },
+  infoTopLip: {
+    position: 'absolute',
+    top: 0,
+    right: 2,
+    width: 3.5,
+    height: 1.25,
+  },
+  infoStem: {
+    width: 1.25,
+    height: 8,
+  },
+  infoFoot: {
+    position: 'absolute',
+    bottom: 0,
+    width: 6,
+    height: 1.25,
+  },
+
   statsContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',

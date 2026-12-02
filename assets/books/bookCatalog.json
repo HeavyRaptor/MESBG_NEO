@@ -1,0 +1,42 @@
+[
+  {
+    "id": "armies-lotr",
+    "title": "Armies of The Lord of the Rings",
+    "section": "army-guides",
+    "formats": ["epub", "pdf"],
+    "expectedFilenames": [
+      "Armies of The Lord of the Rings.epub",
+      "Armies of LotR.pdf"
+    ]
+  },
+  {
+    "id": "armies-hobbit",
+    "title": "Armies of The Hobbit",
+    "section": "army-guides",
+    "formats": ["epub", "pdf"],
+    "expectedFilenames": [
+      "Armies of The Hobbit.epub",
+      "Armies of The Hobbit.pdf"
+    ]
+  },
+  {
+    "id": "armies-middle-earth",
+    "title": "Armies of Middle-earth",
+    "section": "army-guides",
+    "formats": ["epub", "pdf"],
+    "expectedFilenames": [
+      "Armies of Middle-earth.epub",
+      "Armies of Middle-Earth.pdf"
+    ]
+  },
+  {
+    "id": "rulebook",
+    "title": "Middle-earth Strategy Battle Game Rules Manual",
+    "section": "rulebook",
+    "formats": ["epub", "pdf"],
+    "expectedFilenames": [
+      "Middle-earth Rulebook.epub",
+      "Middle Earth Strategy Battle Game.pdf"
+    ]
+  }
+]

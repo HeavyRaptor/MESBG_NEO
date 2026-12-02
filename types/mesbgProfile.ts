@@ -1,0 +1,56 @@
+/** App-owned MESBG profile catalog (generated from Now For Wrath). */
+
+export type MesbgProfileRole = 'hero' | 'warrior';
+
+export type MesbgAlignment = 'good' | 'evil';
+
+/** Combat profile line: Mv, Fv, Sv, S, D, A, C, I (shoot stored as the Sv target number). */
+export type MesbgCombatProfile = {
+  move: number | null;
+  fight: number | null;
+  shoot: number | null;
+  strength: number | null;
+  defence: number | null;
+  attacks: number | null;
+  courage: number | null;
+  intelligence: number | null;
+};
+
+export type MesbgProfile = {
+  /** Stable slug from display name. */
+  id: string;
+  name: string;
+  role: MesbgProfileRole;
+  /**
+   * Suitable for the in-game W/M/W/F tracker.
+   * Heroes (non-composite) are trackable; warriors are reference-only for now.
+   */
+  trackable: boolean;
+  alignment: MesbgAlignment | null;
+  legacy: boolean;
+  points: number | null;
+  wounds: number | null;
+  might: number | null;
+  will: number | null;
+  fate: number | null;
+  profile: MesbgCombatProfile;
+  factions: string[];
+  heroicActions: string[];
+  specialRules: string[];
+  wargear: string[];
+  unitType: string[];
+  race: string[];
+  baseSize: string | null;
+};
+
+export type MesbgProfileCatalog = {
+  meta: {
+    source: string;
+    sourceUrl: string;
+    contentVersion: string;
+    generatedAt: string;
+    profileCount: number;
+    trackableCount: number;
+  };
+  profiles: MesbgProfile[];
+};

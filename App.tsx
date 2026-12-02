@@ -9,6 +9,7 @@ import {PaperProvider} from 'react-native-paper';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
 import {themeForFaction} from './constants/nothingTheme';
 import {ArmyProvider, useArmy} from './context/ArmyContext';
+import {BookProvider} from './context/BookContext';
 import {CharacterProvider} from './context/CharacterContext';
 import HomeScreen from './src/screens/HomeScreen';
 
@@ -39,7 +40,9 @@ function App({seedDemo}: AppProps) {
     <SafeAreaProvider>
       <ArmyProvider seedDemo={doSeed}>
         <CharacterProvider seedDemo={doSeed}>
-          <ThemedShell />
+          <BookProvider>
+            <ThemedShell />
+          </BookProvider>
         </CharacterProvider>
       </ArmyProvider>
     </SafeAreaProvider>

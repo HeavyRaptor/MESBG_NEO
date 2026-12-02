@@ -43,17 +43,28 @@ class MainActivity : ReactActivity() {
 
   override fun onConfigurationChanged(newConfig: Configuration) {
     super.onConfigurationChanged(newConfig)
-    applyOrientationForDevice()
+    // Do NOT call setRequestedOrientation here — re-asserting it mid-rotation
+    // can restart the config change and crash WebView/React (EPUB on phone).
   }
 
   private fun applyOrientationForDevice() {
     val smallestWidthDp = resources.configuration.smallestScreenWidthDp
-    requestedOrientation =
-        if (smallestWidthDp >= 600) {
-          ActivityInfo.SCREEN_ORIENTATION_FULL_USER
-        } else {
-          ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+    val target =
+        when {
+          smallestWidthDp >= 600 -> ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+          // EPUB reader (and similar overlays) may temporarily unlock phone rotation.
+          allowPhoneRotation -> ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+          else -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         }
+    if (requestedOrientation != target) {
+      requestedOrientation = target
+    }
+  }
+
+  /** Called from JS / BookDocuments when an in-app reader needs landscape. */
+  fun setPhoneRotationAllowed(allowed: Boolean) {
+    allowPhoneRotation = allowed
+    applyOrientationForDevice()
   }
 
   /**
@@ -76,5 +87,8 @@ class MainActivity : ReactActivity() {
 
   companion object {
     const val EXTRA_SEED_DEMO = "seed_demo"
+
+    @Volatile
+    var allowPhoneRotation: Boolean = false
   }
 }

@@ -3,18 +3,19 @@ import {Keyboard, ScrollView, StyleSheet, TextInput as RNTextInput, View} from '
 import {Button, Dialog, Text, TextInput, useTheme} from 'react-native-paper';
 import {NOTHING_RED} from '../../constants/nothingTheme';
 import {useArmy} from '../../context/ArmyContext';
+import {useBooks} from '../../context/BookContext';
 import {useCharacters} from '../../context/CharacterContext';
 import {useContentLayout} from '../../hooks/useContentLayout';
 import {ArmyFaction} from '../../types/army';
-
-interface CharacterStat {
-  statType: 'Wounds' | 'Might' | 'Will' | 'Fate';
-  statNumber: number;
-}
+import {getTrackableMesbgProfiles} from '../../utils/mesbgProfiles';
 
 interface AddCharacterFormProps {
   visible: boolean;
   onDismiss: () => void;
+}
+
+function statField(value: number | null | undefined): string {
+  return typeof value === 'number' ? String(value) : '';
 }
 
 /** Curated catalog names for faction-flavored search placeholders. */
@@ -57,6 +58,7 @@ export const AddCharacterForm: React.FC<AddCharacterFormProps> = ({
   onDismiss,
 }) => {
   const {addCharacter} = useCharacters();
+  const {ensureCharacterBookLookup} = useBooks();
   const {activeFaction} = useArmy();
   const theme = useTheme();
   const {dialogMaxWidth} = useContentLayout();
@@ -68,21 +70,22 @@ export const AddCharacterForm: React.FC<AddCharacterFormProps> = ({
   const [fate, setFate] = useState('');
   const [autocompleteInput, setAutocompleteInput] = useState('');
   const [errors, setErrors] = useState<{name?: string}>({});
-  const [characterData, setCharacterData] = useState<any[]>([]);
+  const [characterData, setCharacterData] = useState<
+    ReturnType<typeof getTrackableMesbgProfiles>
+  >([]);
   const [searchPlaceholder, setSearchPlaceholder] = useState('Search…');
   const searchInputRef = useRef<RNTextInput>(null);
 
   useEffect(() => {
     try {
-      const data = require('../../assets/mesbg_character_data_v2-5.json');
-      setCharacterData(Array.isArray(data) ? data : []);
+      setCharacterData(getTrackableMesbgProfiles());
     } catch {
       setCharacterData([]);
     }
   }, []);
 
   const characterNames = useMemo(
-    () => characterData.map((c: any) => c.name).sort(),
+    () => characterData.map(c => c.name).sort((a, b) => a.localeCompare(b)),
     [characterData],
   );
 
@@ -120,21 +123,18 @@ export const AddCharacterForm: React.FC<AddCharacterFormProps> = ({
     setName(selectedName);
     setAutocompleteInput('');
 
-    const character = characterData.find((c: any) => c.name === selectedName);
-    if (character?.statList) {
-      character.statList.forEach((stat: CharacterStat) => {
-        const value = stat.statNumber.toString();
-        if (stat.statType === 'Wounds') {
-          setWounds(value);
-        } else if (stat.statType === 'Might') {
-          setMight(value);
-        } else if (stat.statType === 'Will') {
-          setWill(value);
-        } else if (stat.statType === 'Fate') {
-          setFate(value);
-        }
-      });
+    const character = characterData.find(c => c.name === selectedName);
+    if (character) {
+      setWounds(statField(character.wounds));
+      setMight(statField(character.might));
+      setWill(statField(character.will));
+      setFate(statField(character.fate));
     }
+
+    // Resolve profile page in army guides in the background; caches hit/miss.
+    ensureCharacterBookLookup(selectedName).catch(err =>
+      console.warn('Background book lookup failed', err),
+    );
   };
 
   const validateForm = (): boolean => {
@@ -157,6 +157,10 @@ export const AddCharacterForm: React.FC<AddCharacterFormProps> = ({
       might ? parseInt(might, 10) : undefined,
       will ? parseInt(will, 10) : undefined,
       fate ? parseInt(fate, 10) : undefined,
+    );
+
+    ensureCharacterBookLookup(name.trim()).catch(err =>
+      console.warn('Background book lookup failed', err),
     );
 
     setName('');

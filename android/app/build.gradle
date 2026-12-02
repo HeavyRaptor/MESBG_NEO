@@ -124,6 +124,8 @@ android {
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
+    // PDF text extract for character→page lookup (Armies of Middle-earth, etc.)
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")

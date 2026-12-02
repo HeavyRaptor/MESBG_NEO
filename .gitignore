@@ -84,3 +84,7 @@ releases/
 
 # Local rulebook scans — do not commit
 assets/pdf/
+assets/epub/
+
+# Raw Now For Wrath dump (regenerate with npm run generate:profiles:fetch)
+scripts/data/

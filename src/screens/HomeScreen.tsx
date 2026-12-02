@@ -3,10 +3,13 @@ import {Pressable, StyleSheet, View} from 'react-native';
 import {Text, useTheme} from 'react-native-paper';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {ArmyTrackerHeader} from '../../components/ArmyTracker/ArmyTrackerHeader';
+import {BooksPanel} from '../../components/Books/BooksPanel';
+import {EpubReaderScreen} from '../../components/Books/EpubReaderScreen';
 import {AddCharacterForm} from '../../components/Character/AddCharacterForm';
 import {CharacterList} from '../../components/Character/CharacterList';
 import {NOTHING_RED} from '../../constants/nothingTheme';
 import {useArmy} from '../../context/ArmyContext';
+import {useBooks} from '../../context/BookContext';
 import {ArmyFaction} from '../../types/army';
 
 function FactionToggle() {
@@ -63,9 +66,11 @@ function FactionToggle() {
 
 export default function HomeScreen() {
   const {isLoading} = useArmy();
+  const {epubViewer, closeEpubViewer} = useBooks();
   const theme = useTheme();
   const [addCharacterDialogVisible, setAddCharacterDialogVisible] =
     useState(false);
+  const [booksOpen, setBooksOpen] = useState(false);
 
   // Full-bleed background under system bars; only inset the top for the status bar.
   // Bottom inset is applied on the Add Character button so the strip clears the
@@ -84,7 +89,25 @@ export default function HomeScreen() {
       style={[styles.container, {backgroundColor: theme.colors.background}]}>
       <SafeAreaView edges={['top']} style={styles.container}>
         <View style={styles.header}>
-          <FactionToggle />
+          <View style={styles.headerTop}>
+            <View style={styles.factionWrap}>
+              <FactionToggle />
+            </View>
+            <Pressable
+              onPress={() => setBooksOpen(true)}
+              style={({pressed}) => [
+                styles.booksBtn,
+                {
+                  borderColor: theme.colors.outline,
+                  opacity: pressed ? 0.7 : 1,
+                },
+              ]}>
+              <Text
+                style={[styles.booksLabel, {color: theme.colors.onSurface}]}>
+                BOOKS
+              </Text>
+            </Pressable>
+          </View>
         </View>
 
         <View style={styles.content}>
@@ -99,6 +122,12 @@ export default function HomeScreen() {
           onDismiss={() => setAddCharacterDialogVisible(false)}
         />
       </SafeAreaView>
+
+      {/* Outside SafeAreaView so absolute fill isn't under the status bar padding box. */}
+      {booksOpen ? <BooksPanel onClose={() => setBooksOpen(false)} /> : null}
+      {epubViewer ? (
+        <EpubReaderScreen request={epubViewer} onClose={closeEpubViewer} />
+      ) : null}
     </View>
   );
 }
@@ -111,6 +140,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 8,
     paddingBottom: 6,
+  },
+  headerTop: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: 8,
+  },
+  factionWrap: {
+    flex: 1,
+  },
+  booksBtn: {
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  booksLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 1.5,
   },
   toggle: {
     flexDirection: 'row',
