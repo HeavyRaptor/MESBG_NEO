@@ -1,4 +1,4 @@
-# MESBG Army Tracker
+# MESBG Commander
 
 A lightweight companion app for **Middle-earth Strategy Battle Game** battles. Track army break points and hero resources for both sides without flipping through notes mid-game.
 

@@ -1888,15 +1888,15 @@
                 "statType": "Wounds"
             },
             {
-                "statNumber": 3,
+                "statNumber": 2,
                 "statType": "Might"
             },
             {
-                "statNumber": 1,
+                "statNumber": 2,
                 "statType": "Will"
             },
             {
-                "statNumber": 1,
+                "statNumber": 2,
                 "statType": "Fate"
             }
         ],
@@ -2026,11 +2026,11 @@
                 "statType": "Wounds"
             },
             {
-                "statNumber": 3,
+                "statNumber": 2,
                 "statType": "Might"
             },
             {
-                "statNumber": 1,
+                "statNumber": 2,
                 "statType": "Will"
             },
             {
@@ -2789,7 +2789,7 @@
         "name": "Uruk-hai Captain Leader",
         "statList": [
             {
-                "statNumber": 2,
+                "statNumber": 3,
                 "statType": "Wounds"
             },
             {
@@ -3440,15 +3440,15 @@
                 "statType": "Wounds"
             },
             {
-                "statNumber": 3,
+                "statNumber": 2,
                 "statType": "Might"
             },
             {
-                "statNumber": 1,
+                "statNumber": 2,
                 "statType": "Will"
             },
             {
-                "statNumber": 1,
+                "statNumber": 2,
                 "statType": "Fate"
             }
         ],
@@ -3570,7 +3570,7 @@
                 "statType": "Wounds"
             },
             {
-                "statNumber": 3,
+                "statNumber": 2,
                 "statType": "Might"
             },
             {
@@ -4399,11 +4399,11 @@
                 "statType": "Wounds"
             },
             {
-                "statNumber": 3,
+                "statNumber": 2,
                 "statType": "Might"
             },
             {
-                "statNumber": 1,
+                "statNumber": 2,
                 "statType": "Will"
             },
             {
@@ -4747,11 +4747,11 @@
                 "statType": "Wounds"
             },
             {
-                "statNumber": 3,
+                "statNumber": 2,
                 "statType": "Might"
             },
             {
-                "statNumber": 1,
+                "statNumber": 2,
                 "statType": "Will"
             },
             {
@@ -8625,7 +8625,7 @@
                 "statType": "Might"
             },
             {
-                "statNumber": 2,
+                "statNumber": 1,
                 "statType": "Will"
             },
             {
@@ -10123,15 +10123,15 @@
                 "statType": "Wounds"
             },
             {
-                "statNumber": 3,
+                "statNumber": 2,
                 "statType": "Might"
             },
             {
-                "statNumber": 1,
+                "statNumber": 2,
                 "statType": "Will"
             },
             {
-                "statNumber": 1,
+                "statNumber": 2,
                 "statType": "Fate"
             }
         ],
@@ -10169,7 +10169,7 @@
                 "statType": "Wounds"
             },
             {
-                "statNumber": 3,
+                "statNumber": 2,
                 "statType": "Might"
             },
             {
@@ -10177,7 +10177,7 @@
                 "statType": "Will"
             },
             {
-                "statNumber": 1,
+                "statNumber": 2,
                 "statType": "Fate"
             }
         ],
@@ -11218,19 +11218,19 @@
         "name": "Grimbeorn",
         "statList": [
             {
-                "statNumber": 0,
+                "statNumber": 3,
                 "statType": "Wounds"
             },
             {
-                "statNumber": 0,
+                "statNumber": 3,
                 "statType": "Might"
             },
             {
-                "statNumber": 0,
+                "statNumber": 3,
                 "statType": "Will"
             },
             {
-                "statNumber": 0,
+                "statNumber": 3,
                 "statType": "Fate"
             }
         ],
@@ -11253,19 +11253,19 @@
         "name": "Grimbeorn (Wanderers)",
         "statList": [
             {
-                "statNumber": 0,
+                "statNumber": 3,
                 "statType": "Wounds"
             },
             {
-                "statNumber": 0,
+                "statNumber": 3,
                 "statType": "Might"
             },
             {
-                "statNumber": 0,
+                "statNumber": 3,
                 "statType": "Will"
             },
             {
-                "statNumber": 0,
+                "statNumber": 3,
                 "statType": "Fate"
             }
         ],
@@ -11337,7 +11337,7 @@
         "name": "Grimbeorn the Bear",
         "statList": [
             {
-                "statNumber": 0,
+                "statNumber": 3,
                 "statType": "Wounds"
             },
             {
@@ -11387,19 +11387,19 @@
         "name": "Beorn",
         "statList": [
             {
-                "statNumber": 0,
+                "statNumber": 3,
                 "statType": "Wounds"
             },
             {
-                "statNumber": 0,
+                "statNumber": 3,
                 "statType": "Might"
             },
             {
-                "statNumber": 0,
+                "statNumber": 3,
                 "statType": "Will"
             },
             {
-                "statNumber": 0,
+                "statNumber": 3,
                 "statType": "Fate"
             }
         ],
@@ -12155,7 +12155,7 @@
                 "statType": "Might"
             },
             {
-                "statNumber": 12,
+                "statNumber": 10,
                 "statType": "Will"
             },
             {
