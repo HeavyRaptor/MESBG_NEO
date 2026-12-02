@@ -1,14 +1,68 @@
-import React, { useState } from "react";
-import { StyleSheet, View } from "react-native";
-import { SegmentedButtons, useTheme } from "react-native-paper";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { ArmyTrackerHeader } from "../../components/ArmyTracker/ArmyTrackerHeader";
-import { AddCharacterForm } from "../../components/Character/AddCharacterForm";
-import { CharacterList } from "../../components/Character/CharacterList";
-import { useArmy } from "../../context/ArmyContext";
+import React, {useState} from 'react';
+import {Pressable, StyleSheet, View} from 'react-native';
+import {Text, useTheme} from 'react-native-paper';
+import {SafeAreaView} from 'react-native-safe-area-context';
+import {ArmyTrackerHeader} from '../../components/ArmyTracker/ArmyTrackerHeader';
+import {AddCharacterForm} from '../../components/Character/AddCharacterForm';
+import {CharacterList} from '../../components/Character/CharacterList';
+import {NOTHING_RED} from '../../constants/nothingTheme';
+import {useArmy} from '../../context/ArmyContext';
+import {ArmyFaction} from '../../types/army';
+
+function FactionToggle() {
+  const {activeFaction, switchFaction} = useArmy();
+  const theme = useTheme();
+
+  const Option = ({value, label}: {value: ArmyFaction; label: string}) => {
+    const selected = activeFaction === value;
+    return (
+      <Pressable
+        onPress={() => switchFaction(value)}
+        style={({pressed}) => [
+          styles.toggleOption,
+          {
+            backgroundColor: selected
+              ? theme.colors.primary
+              : 'transparent',
+            borderColor: theme.colors.outline,
+          },
+          pressed && {opacity: 0.75},
+        ]}>
+        <View
+          style={[
+            styles.toggleDot,
+            {
+              backgroundColor: selected
+                ? NOTHING_RED
+                : theme.colors.outlineVariant,
+            },
+          ]}
+        />
+        <Text
+          style={[
+            styles.toggleLabel,
+            {
+              color: selected
+                ? theme.colors.onPrimary
+                : theme.colors.onSurface,
+            },
+          ]}>
+          {label}
+        </Text>
+      </Pressable>
+    );
+  };
+
+  return (
+    <View style={[styles.toggle, {borderColor: theme.colors.outline}]}>
+      <Option value="good" label="GOOD" />
+      <Option value="evil" label="EVIL" />
+    </View>
+  );
+}
 
 export default function HomeScreen() {
-  const { activeFaction, switchFaction, isLoading } = useArmy();
+  const {isLoading} = useArmy();
   const theme = useTheme();
   const [addCharacterDialogVisible, setAddCharacterDialogVisible] =
     useState(false);
@@ -16,33 +70,22 @@ export default function HomeScreen() {
   if (isLoading) {
     return (
       <SafeAreaView
-        edges={["top"]}
-        style={[styles.container, { backgroundColor: theme.colors.background }]}
-      >
-        <View style={styles.loadingContainer} />
-      </SafeAreaView>
+        edges={['top']}
+        style={[styles.container, {backgroundColor: theme.colors.background}]}
+      />
     );
   }
 
   return (
     <SafeAreaView
-      edges={["top"]}
-      style={[styles.container, { backgroundColor: theme.colors.background }]}
-    >
+      edges={['top']}
+      style={[styles.container, {backgroundColor: theme.colors.background}]}>
       <View style={styles.header}>
-        <SegmentedButtons
-          value={activeFaction}
-          onValueChange={(value) => switchFaction(value as "good" | "evil")}
-          buttons={[
-            { value: "good", label: "GOOD" },
-            { value: "evil", label: "EVIL" },
-          ]}
-          style={styles.segmentedButtons}
-        />
+        <FactionToggle />
       </View>
 
       <View style={styles.content}>
-        <ArmyTrackerHeader faction={activeFaction} />
+        <ArmyTrackerHeader />
         <CharacterList
           onAddCharacter={() => setAddCharacterDialogVisible(true)}
         />
@@ -61,18 +104,34 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    paddingHorizontal: 12,
-    paddingVertical: 12,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 8,
   },
-  segmentedButtons: {
-    width: "100%",
+  toggle: {
+    flexDirection: 'row',
+    borderWidth: 1,
+  },
+  toggleOption: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    borderWidth: 0,
+  },
+  toggleDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  toggleLabel: {
+    fontSize: 13,
+    letterSpacing: 2,
+    fontWeight: '600',
   },
   content: {
     flex: 1,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
   },
 });

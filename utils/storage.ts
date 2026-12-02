@@ -14,11 +14,30 @@ const defaultAppData: AppData = {
   },
 };
 
+/** Migrate legacy `faith` field to `fate`. */
+function normalizeCharacter(raw: Character & { faith?: number }): Character {
+  const { faith, ...rest } = raw as Character & { faith?: number };
+  return {
+    ...rest,
+    fate: rest.fate ?? faith ?? 0,
+  };
+}
+
+function normalizeAppData(data: AppData): AppData {
+  return {
+    ...data,
+    characters: {
+      good: (data.characters?.good ?? []).map(normalizeCharacter),
+      evil: (data.characters?.evil ?? []).map(normalizeCharacter),
+    },
+  };
+}
+
 export const storage = {
   async loadData(): Promise<AppData> {
     try {
       const data = await AsyncStorage.getItem(STORAGE_KEY);
-      return data ? JSON.parse(data) : defaultAppData;
+      return data ? normalizeAppData(JSON.parse(data)) : defaultAppData;
     } catch (error) {
       console.error("Error loading data from storage:", error);
       return defaultAppData;
@@ -81,7 +100,7 @@ export const storage = {
   async loadCharacters(faction: ArmyFaction): Promise<Character[]> {
     try {
       const data = await this.loadData();
-      return data?.characters[faction] || [];
+      return (data?.characters[faction] || []).map(normalizeCharacter);
     } catch (error) {
       console.error("Error loading characters:", error);
       return [];

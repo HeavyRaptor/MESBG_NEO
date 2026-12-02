@@ -1,15 +1,17 @@
 import React, {
-    createContext,
-    useCallback,
-    useContext,
-    useEffect,
-    useState,
-} from "react";
-import "react-native-get-random-values";
-import { v4 as uuidv4 } from "uuid";
-import { Character } from "../types/army";
-import { storage } from "../utils/storage";
-import { useArmy } from "./ArmyContext";
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from 'react';
+import 'react-native-get-random-values';
+import {v4 as uuidv4} from 'uuid';
+import {Character} from '../types/army';
+import {storage} from '../utils/storage';
+import {useArmy} from './ArmyContext';
+
+type CharacterStatKey = 'wounds' | 'might' | 'will' | 'fate';
 
 interface CharacterContextType {
   characters: Character[];
@@ -20,22 +22,22 @@ interface CharacterContextType {
     wounds?: number,
     might?: number,
     will?: number,
-    faith?: number,
+    fate?: number,
   ) => void;
   deleteCharacter: (id: string) => void;
   updateCharacterStat: (
     id: string,
-    stat: "wounds" | "might" | "will" | "faith",
+    stat: CharacterStatKey,
     value: number,
   ) => void;
   incrementCharacterStat: (
     id: string,
-    stat: "wounds" | "might" | "will" | "faith",
+    stat: CharacterStatKey,
     amount?: number,
   ) => void;
   decrementCharacterStat: (
     id: string,
-    stat: "wounds" | "might" | "will" | "faith",
+    stat: CharacterStatKey,
     amount?: number,
   ) => void;
   reorderCharacters: (oldIndex: number, newIndex: number) => void;
@@ -45,21 +47,20 @@ const CharacterContext = createContext<CharacterContextType | undefined>(
   undefined,
 );
 
-export const CharacterProvider: React.FC<{ children: React.ReactNode }> = ({
+export const CharacterProvider: React.FC<{children: React.ReactNode}> = ({
   children,
 }) => {
-  const { activeFaction, isLoading: armyLoading } = useArmy();
+  const {activeFaction, isLoading: armyLoading} = useArmy();
   const [characters, setCharacters] = useState<Character[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Load characters when faction changes or on mount
   useEffect(() => {
     const loadCharacters = async () => {
       try {
         const chars = await storage.loadCharacters(activeFaction);
         setCharacters(chars);
       } catch (error) {
-        console.error("Error loading characters:", error);
+        console.error('Error loading characters:', error);
         setCharacters([]);
       } finally {
         setIsLoading(false);
@@ -71,7 +72,6 @@ export const CharacterProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, [activeFaction, armyLoading]);
 
-  // Save characters to storage whenever they change
   useEffect(() => {
     if (!isLoading && !armyLoading) {
       storage.saveCharacters(activeFaction, characters);
@@ -84,7 +84,7 @@ export const CharacterProvider: React.FC<{ children: React.ReactNode }> = ({
       wounds?: number,
       might?: number,
       will?: number,
-      faith?: number,
+      fate?: number,
     ) => {
       const newCharacter: Character = {
         id: uuidv4(),
@@ -92,26 +92,22 @@ export const CharacterProvider: React.FC<{ children: React.ReactNode }> = ({
         wounds: wounds ?? 0,
         might: might ?? 0,
         will: will ?? 0,
-        faith: faith ?? 0,
+        fate: fate ?? 0,
       };
-      setCharacters((prev) => [...prev, newCharacter]);
+      setCharacters(prev => [...prev, newCharacter]);
     },
     [],
   );
 
   const deleteCharacter = useCallback((id: string) => {
-    setCharacters((prev) => prev.filter((char) => char.id !== id));
+    setCharacters(prev => prev.filter(char => char.id !== id));
   }, []);
 
   const updateCharacterStat = useCallback(
-    (
-      id: string,
-      stat: "wounds" | "might" | "will" | "faith",
-      value: number,
-    ) => {
-      setCharacters((prev) =>
-        prev.map((char) =>
-          char.id === id ? { ...char, [stat]: Math.max(0, value) } : char,
+    (id: string, stat: CharacterStatKey, value: number) => {
+      setCharacters(prev =>
+        prev.map(char =>
+          char.id === id ? {...char, [stat]: Math.max(0, value)} : char,
         ),
       );
     },
@@ -119,10 +115,10 @@ export const CharacterProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const incrementCharacterStat = useCallback(
-    (id: string, stat: "wounds" | "might" | "will" | "faith", amount = 1) => {
-      setCharacters((prev) =>
-        prev.map((char) =>
-          char.id === id ? { ...char, [stat]: char[stat] + amount } : char,
+    (id: string, stat: CharacterStatKey, amount = 1) => {
+      setCharacters(prev =>
+        prev.map(char =>
+          char.id === id ? {...char, [stat]: char[stat] + amount} : char,
         ),
       );
     },
@@ -130,11 +126,11 @@ export const CharacterProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const decrementCharacterStat = useCallback(
-    (id: string, stat: "wounds" | "might" | "will" | "faith", amount = 1) => {
-      setCharacters((prev) =>
-        prev.map((char) =>
+    (id: string, stat: CharacterStatKey, amount = 1) => {
+      setCharacters(prev =>
+        prev.map(char =>
           char.id === id
-            ? { ...char, [stat]: Math.max(0, char[stat] - amount) }
+            ? {...char, [stat]: Math.max(0, char[stat] - amount)}
             : char,
         ),
       );
@@ -144,7 +140,7 @@ export const CharacterProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const reorderCharacters = useCallback(
     (oldIndex: number, newIndex: number) => {
-      setCharacters((prev) => {
+      setCharacters(prev => {
         const newList = [...prev];
         const [movedItem] = newList.splice(oldIndex, 1);
         newList.splice(newIndex, 0, movedItem);
@@ -175,7 +171,7 @@ export const CharacterProvider: React.FC<{ children: React.ReactNode }> = ({
 export const useCharacters = () => {
   const context = useContext(CharacterContext);
   if (!context) {
-    throw new Error("useCharacters must be used within a CharacterProvider");
+    throw new Error('useCharacters must be used within a CharacterProvider');
   }
   return context;
 };

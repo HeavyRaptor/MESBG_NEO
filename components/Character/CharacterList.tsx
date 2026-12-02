@@ -1,8 +1,9 @@
-import React, { useState } from "react";
-import { StyleSheet, ScrollView, View } from "react-native";
-import { Text, Button, useTheme } from "react-native-paper";
-import { useCharacters } from "../../context/CharacterContext";
-import { CharacterCard } from "./CharacterCard";
+import React, {useState} from 'react';
+import {Pressable, ScrollView, StyleSheet, View} from 'react-native';
+import {Text, useTheme} from 'react-native-paper';
+import {NOTHING_RED} from '../../constants/nothingTheme';
+import {useCharacters} from '../../context/CharacterContext';
+import {CharacterCard} from './CharacterCard';
 
 interface CharacterListProps {
   onAddCharacter: () => void;
@@ -11,19 +12,19 @@ interface CharacterListProps {
 export const CharacterList: React.FC<CharacterListProps> = ({
   onAddCharacter,
 }) => {
-  const { characters, reorderCharacters } = useCharacters();
+  const {characters, reorderCharacters} = useCharacters();
   const theme = useTheme();
   const [collapsedCards, setCollapsedCards] = useState<Set<string>>(new Set());
 
   const toggleCollapsed = (characterId: string) => {
-    setCollapsedCards((prev) => {
-      const newSet = new Set(prev);
-      if (newSet.has(characterId)) {
-        newSet.delete(characterId);
+    setCollapsedCards(prev => {
+      const next = new Set(prev);
+      if (next.has(characterId)) {
+        next.delete(characterId);
       } else {
-        newSet.add(characterId);
+        next.add(characterId);
       }
-      return newSet;
+      return next;
     });
   };
 
@@ -39,19 +40,32 @@ export const CharacterList: React.FC<CharacterListProps> = ({
     }
   };
 
+  const AddButton = ({inset = true}: {inset?: boolean}) => (
+    <Pressable
+      onPress={onAddCharacter}
+      style={({pressed}) => [
+        styles.addButton,
+        inset ? styles.addButtonInset : styles.addButtonFlush,
+        {
+          backgroundColor: theme.colors.primary,
+          opacity: pressed ? 0.8 : 1,
+        },
+      ]}>
+      <View style={[styles.addDot, {backgroundColor: NOTHING_RED}]} />
+      <Text style={[styles.addLabel, {color: theme.colors.onPrimary}]}>
+        ADD CHARACTER
+      </Text>
+    </Pressable>
+  );
+
   if (characters.length === 0) {
     return (
       <View style={styles.emptyContainer}>
-        <Text variant="bodyLarge" style={{ textAlign: "center" }}>
-          No characters yet. Add one to get started!
+        <Text
+          style={[styles.emptyText, {color: theme.colors.onSurfaceVariant}]}>
+          No characters yet
         </Text>
-        <Button
-          mode="contained"
-          onPress={onAddCharacter}
-          style={styles.addButton}
-        >
-          Add Character
-        </Button>
+        <AddButton inset={false} />
       </View>
     );
   }
@@ -61,12 +75,9 @@ export const CharacterList: React.FC<CharacterListProps> = ({
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={true}
-      >
+        showsVerticalScrollIndicator={false}>
         <Text
-          variant="titleMedium"
-          style={[styles.title, { color: theme.colors.secondary }]}
-        >
+          style={[styles.title, {color: theme.colors.onSurfaceVariant}]}>
           CHARACTERS
         </Text>
 
@@ -86,14 +97,7 @@ export const CharacterList: React.FC<CharacterListProps> = ({
         <View style={styles.spacer} />
       </ScrollView>
 
-      <Button
-        mode="contained"
-        onPress={onAddCharacter}
-        style={styles.addButton}
-        icon="plus"
-      >
-        Add Character
-      </Button>
+      <AddButton />
     </View>
   );
 };
@@ -106,24 +110,53 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingVertical: 12,
+    paddingTop: 16,
+    paddingBottom: 8,
   },
   title: {
-    marginHorizontal: 12,
-    marginVertical: 8,
-    fontWeight: "bold",
+    marginHorizontal: 16,
+    marginBottom: 10,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 2,
   },
   emptyContainer: {
     flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 24,
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+    gap: 20,
+  },
+  emptyText: {
+    fontSize: 14,
+    letterSpacing: 0.5,
+    textAlign: 'center',
   },
   addButton: {
-    marginHorizontal: 12,
     marginVertical: 12,
+    paddingVertical: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  addButtonInset: {
+    marginHorizontal: 16,
+  },
+  addButtonFlush: {
+    alignSelf: 'stretch',
+    marginHorizontal: 0,
+  },
+  addDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  addLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 2,
   },
   spacer: {
-    height: 12,
+    height: 8,
   },
 });

@@ -6,7 +6,7 @@ export interface Character {
   wounds: number;
   might: number;
   will: number;
-  faith: number;
+  fate: number;
   maxWounds?: number;
 }
 

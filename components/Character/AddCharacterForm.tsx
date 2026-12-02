@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { Button, Dialog, TextInput, useTheme } from "react-native-paper";
-import { useCharacters } from "../../context/CharacterContext";
+import React, {useEffect, useMemo, useState} from 'react';
+import {Keyboard, ScrollView, StyleSheet, View} from 'react-native';
+import {Button, Dialog, Text, TextInput, useTheme} from 'react-native-paper';
+import {NOTHING_RED} from '../../constants/nothingTheme';
+import {useCharacters} from '../../context/CharacterContext';
 
 interface CharacterStat {
-  statType: "Wounds" | "Might" | "Will" | "Fate" | "Faith";
+  statType: 'Wounds' | 'Might' | 'Will' | 'Fate';
   statNumber: number;
 }
 
@@ -17,92 +18,109 @@ export const AddCharacterForm: React.FC<AddCharacterFormProps> = ({
   visible,
   onDismiss,
 }) => {
-  const { addCharacter } = useCharacters();
+  const {addCharacter} = useCharacters();
   const theme = useTheme();
 
-  const [name, setName] = useState("");
-  const [wounds, setWounds] = useState("");
-  const [might, setMight] = useState("");
-  const [will, setWill] = useState("");
-  const [faith, setFaith] = useState("");
-  const [autocompleteInput, setAutocompleteInput] = useState("");
-  const [errors, setErrors] = useState<{ name?: string }>({});
+  const [name, setName] = useState('');
+  const [wounds, setWounds] = useState('');
+  const [might, setMight] = useState('');
+  const [will, setWill] = useState('');
+  const [fate, setFate] = useState('');
+  const [autocompleteInput, setAutocompleteInput] = useState('');
+  const [errors, setErrors] = useState<{name?: string}>({});
   const [characterData, setCharacterData] = useState<any[]>([]);
 
   useEffect(() => {
-    const loadData = async () => {
-      try {
-        const data = require("../../assets/mesbg_character_data_v2-5.json");
-        setCharacterData(Array.isArray(data) ? data : []);
-      } catch {
-        setCharacterData([]);
-      }
-    };
-    loadData();
+    try {
+      const data = require('../../assets/mesbg_character_data_v2-5.json');
+      setCharacterData(Array.isArray(data) ? data : []);
+    } catch {
+      setCharacterData([]);
+    }
   }, []);
 
-  const characterNames = useMemo(() => {
-    return characterData.map((c: any) => c.name).sort();
-  }, [characterData]);
+  const characterNames = useMemo(
+    () => characterData.map((c: any) => c.name).sort(),
+    [characterData],
+  );
 
   const filteredSuggestions = useMemo(() => {
-    if (!autocompleteInput) return characterNames;
+    if (!autocompleteInput) {
+      return characterNames;
+    }
     const lower = autocompleteInput.toLowerCase();
-    return characterNames.filter((name) => name.toLowerCase().includes(lower));
+    return characterNames.filter((n: string) => n.toLowerCase().includes(lower));
   }, [autocompleteInput, characterNames]);
 
   const handleCharacterSelect = (selectedName: string) => {
+    Keyboard.dismiss();
     setName(selectedName);
-    setAutocompleteInput("");
+    setAutocompleteInput('');
 
     const character = characterData.find((c: any) => c.name === selectedName);
-    if (character && character.statList) {
+    if (character?.statList) {
       character.statList.forEach((stat: CharacterStat) => {
         const value = stat.statNumber.toString();
-        if (stat.statType === "Wounds") setWounds(value);
-        else if (stat.statType === "Might") setMight(value);
-        else if (stat.statType === "Will") setWill(value);
-        else if (stat.statType === "Fate" || stat.statType === "Faith")
-          setFaith(value);
+        if (stat.statType === 'Wounds') {
+          setWounds(value);
+        } else if (stat.statType === 'Might') {
+          setMight(value);
+        } else if (stat.statType === 'Will') {
+          setWill(value);
+        } else if (stat.statType === 'Fate') {
+          setFate(value);
+        }
       });
     }
   };
 
   const validateForm = (): boolean => {
-    const newErrors: { name?: string } = {};
+    const next: {name?: string} = {};
     if (!name.trim()) {
-      newErrors.name = "Character name is required";
+      next.name = 'Character name is required';
     }
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    setErrors(next);
+    return Object.keys(next).length === 0;
   };
 
   const handleAddCharacter = () => {
-    if (validateForm()) {
-      const woundsNum = wounds ? parseInt(wounds, 10) : undefined;
-      const mightNum = might ? parseInt(might, 10) : undefined;
-      const willNum = will ? parseInt(will, 10) : undefined;
-      const faithNum = faith ? parseInt(faith, 10) : undefined;
-
-      addCharacter(name, woundsNum, mightNum, willNum, faithNum);
-
-      setName("");
-      setWounds("");
-      setMight("");
-      setWill("");
-      setFaith("");
-      setAutocompleteInput("");
-      setErrors({});
-      onDismiss();
+    if (!validateForm()) {
+      return;
     }
+
+    addCharacter(
+      name,
+      wounds ? parseInt(wounds, 10) : undefined,
+      might ? parseInt(might, 10) : undefined,
+      will ? parseInt(will, 10) : undefined,
+      fate ? parseInt(fate, 10) : undefined,
+    );
+
+    setName('');
+    setWounds('');
+    setMight('');
+    setWill('');
+    setFate('');
+    setAutocompleteInput('');
+    setErrors({});
+    onDismiss();
   };
 
   return (
-    <Dialog visible={visible} onDismiss={onDismiss}>
-      <Dialog.Title>Add New Character</Dialog.Title>
+    <Dialog
+      visible={visible}
+      onDismiss={onDismiss}
+      style={{backgroundColor: theme.colors.surface, borderRadius: 0}}>
+      <Dialog.Title
+        style={{color: theme.colors.onSurface, letterSpacing: 1}}>
+        ADD CHARACTER
+      </Dialog.Title>
 
       <Dialog.ScrollArea style={styles.scrollArea}>
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag">
           <View style={styles.section}>
             <TextInput
               placeholder="Type character name..."
@@ -110,16 +128,26 @@ export const AddCharacterForm: React.FC<AddCharacterFormProps> = ({
               onChangeText={setAutocompleteInput}
               mode="outlined"
               style={styles.input}
+              outlineColor={theme.colors.outlineVariant}
+              activeOutlineColor={NOTHING_RED}
+              textColor={theme.colors.onSurface}
+              placeholderTextColor={theme.colors.onSurfaceVariant}
             />
-            {filteredSuggestions.length > 0 && autocompleteInput && (
-              <View style={styles.suggestionsList}>
-                {filteredSuggestions.slice(0, 8).map((suggestion) => (
+            {filteredSuggestions.length > 0 && !!autocompleteInput && (
+              <View
+                style={[
+                  styles.suggestionsList,
+                  {borderColor: theme.colors.outlineVariant},
+                ]}>
+                {filteredSuggestions.slice(0, 8).map((suggestion: string) => (
                   <Button
                     key={suggestion}
                     onPress={() => handleCharacterSelect(suggestion)}
                     style={styles.suggestionItem}
-                    labelStyle={styles.suggestionText}
-                  >
+                    labelStyle={[
+                      styles.suggestionText,
+                      {color: theme.colors.onSurface},
+                    ]}>
                     {suggestion}
                   </Button>
                 ))}
@@ -127,7 +155,7 @@ export const AddCharacterForm: React.FC<AddCharacterFormProps> = ({
             )}
           </View>
 
-          {name && (
+          {!!name && (
             <>
               <TextInput
                 label="Character Name"
@@ -136,9 +164,12 @@ export const AddCharacterForm: React.FC<AddCharacterFormProps> = ({
                 mode="outlined"
                 error={!!errors.name}
                 style={styles.input}
+                outlineColor={theme.colors.outlineVariant}
+                activeOutlineColor={NOTHING_RED}
+                textColor={theme.colors.onSurface}
               />
-              {errors.name && (
-                <Text style={[styles.errorText, { color: theme.colors.error }]}>
+              {!!errors.name && (
+                <Text style={[styles.errorText, {color: NOTHING_RED}]}>
                   {errors.name}
                 </Text>
               )}
@@ -151,6 +182,9 @@ export const AddCharacterForm: React.FC<AddCharacterFormProps> = ({
                   keyboardType="number-pad"
                   mode="outlined"
                   style={styles.statInput}
+                  outlineColor={theme.colors.outlineVariant}
+                  activeOutlineColor={NOTHING_RED}
+                  textColor={theme.colors.onSurface}
                 />
                 <TextInput
                   label="Might"
@@ -159,6 +193,9 @@ export const AddCharacterForm: React.FC<AddCharacterFormProps> = ({
                   keyboardType="number-pad"
                   mode="outlined"
                   style={styles.statInput}
+                  outlineColor={theme.colors.outlineVariant}
+                  activeOutlineColor={NOTHING_RED}
+                  textColor={theme.colors.onSurface}
                 />
                 <TextInput
                   label="Will"
@@ -167,14 +204,20 @@ export const AddCharacterForm: React.FC<AddCharacterFormProps> = ({
                   keyboardType="number-pad"
                   mode="outlined"
                   style={styles.statInput}
+                  outlineColor={theme.colors.outlineVariant}
+                  activeOutlineColor={NOTHING_RED}
+                  textColor={theme.colors.onSurface}
                 />
                 <TextInput
-                  label="Faith/Fate"
-                  value={faith}
-                  onChangeText={setFaith}
+                  label="Fate"
+                  value={fate}
+                  onChangeText={setFate}
                   keyboardType="number-pad"
                   mode="outlined"
                   style={styles.statInput}
+                  outlineColor={theme.colors.outlineVariant}
+                  activeOutlineColor={NOTHING_RED}
+                  textColor={theme.colors.onSurface}
                 />
               </View>
             </>
@@ -183,9 +226,15 @@ export const AddCharacterForm: React.FC<AddCharacterFormProps> = ({
       </Dialog.ScrollArea>
 
       <Dialog.Actions>
-        <Button onPress={onDismiss}>Cancel</Button>
-        <Button onPress={handleAddCharacter} mode="contained">
-          Add Character
+        <Button textColor={theme.colors.onSurfaceVariant} onPress={onDismiss}>
+          Cancel
+        </Button>
+        <Button
+          onPress={handleAddCharacter}
+          mode="contained"
+          buttonColor={theme.colors.primary}
+          textColor={theme.colors.onPrimary}>
+          Add
         </Button>
       </Dialog.Actions>
     </Dialog>
@@ -205,33 +254,31 @@ const styles = StyleSheet.create({
   },
   input: {
     marginBottom: 16,
+    backgroundColor: 'transparent',
   },
   suggestionsList: {
     borderWidth: 1,
-    borderColor: "#ccc",
-    borderRadius: 4,
     marginTop: -8,
     marginBottom: 16,
   },
   suggestionItem: {
-    justifyContent: "flex-start",
+    justifyContent: 'flex-start',
     paddingVertical: 8,
     paddingHorizontal: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#eee",
   },
   suggestionText: {
-    textAlign: "left",
+    textAlign: 'left',
   },
   statsGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
     gap: 8,
   },
   statInput: {
-    width: "48%",
+    width: '48%',
     marginBottom: 12,
+    backgroundColor: 'transparent',
   },
   errorText: {
     fontSize: 12,

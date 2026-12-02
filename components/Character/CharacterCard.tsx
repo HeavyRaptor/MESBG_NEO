@@ -1,9 +1,10 @@
-import React from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-import { Button, Card, Text, useTheme } from "react-native-paper";
-import { useCharacters } from "../../context/CharacterContext";
-import { Character } from "../../types/army";
-import { CompactStatCounter } from "./CompactStatCounter";
+import React from 'react';
+import {Pressable, StyleSheet, View} from 'react-native';
+import {Text, useTheme} from 'react-native-paper';
+import {NOTHING_RED} from '../../constants/nothingTheme';
+import {useCharacters} from '../../context/CharacterContext';
+import {Character} from '../../types/army';
+import {CompactStatCounter} from './CompactStatCounter';
 
 interface CharacterCardProps {
   character: Character;
@@ -25,121 +26,127 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
   onToggleCollapsed,
 }) => {
   const theme = useTheme();
-  const { incrementCharacterStat, decrementCharacterStat, deleteCharacter } =
+  const {incrementCharacterStat, decrementCharacterStat, deleteCharacter} =
     useCharacters();
+
+  const Action = ({
+    label,
+    onPress,
+    disabled,
+    danger,
+  }: {
+    label: string;
+    onPress: () => void;
+    disabled?: boolean;
+    danger?: boolean;
+  }) => (
+    <Pressable
+      onPress={e => {
+        e.stopPropagation?.();
+        onPress();
+      }}
+      disabled={disabled}
+      style={({pressed}) => [
+        styles.action,
+        {
+          borderColor: danger ? NOTHING_RED : theme.colors.outline,
+          opacity: disabled ? 0.3 : pressed ? 0.65 : 1,
+        },
+      ]}>
+      <Text
+        style={[
+          styles.actionLabel,
+          {color: danger ? NOTHING_RED : theme.colors.onSurface},
+        ]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
 
   return (
     <View style={styles.container}>
       <Pressable
         onPress={onToggleCollapsed}
-        style={({ pressed }) => [
+        style={({pressed}) => [
           styles.card,
-          { backgroundColor: theme.colors.surface },
-          pressed && { opacity: 0.7 },
-        ]}
-      >
-        <Card style={[styles.card, { backgroundColor: theme.colors.surface }]}>
-          <Card.Content
-            style={
-              collapsed ? styles.cardContentCollapsed : styles.cardContent
-            }
-          >
-            <View style={styles.header}>
-              <Text
-                variant="titleMedium"
-                style={{ flex: 1, fontWeight: "bold" }}
-              >
-                {character.name}
-              </Text>
-              {!collapsed && (
-                <>
-                  <View style={styles.reorderControls}>
-                    <Button
-                      icon="arrow-up"
-                      mode="outlined"
-                      disabled={isFirst}
-                      onPress={(e) => {
-                        e.stopPropagation?.();
-                        onMoveUp?.();
-                      }}
-                    >
-                      Up
-                    </Button>
-                    <Button
-                      icon="arrow-down"
-                      mode="outlined"
-                      disabled={isLast}
-                      onPress={(e) => {
-                        e.stopPropagation?.();
-                        onMoveDown?.();
-                      }}
-                    >
-                      Down
-                    </Button>
-                  </View>
-                  <Button
-                    icon="delete"
-                    mode="text"
-                    textColor={theme.colors.error}
-                    onPress={(e) => {
-                      e.stopPropagation?.();
-                      deleteCharacter(character.id);
-                    }}
-                  >
-                    Delete
-                  </Button>
-                </>
-              )}
-            </View>
+          {
+            borderColor: theme.colors.outline,
+            backgroundColor: theme.colors.surface,
+          },
+          pressed && {opacity: 0.85},
+        ]}>
+        <View
+          style={
+            collapsed ? styles.cardContentCollapsed : styles.cardContent
+          }>
+          <View style={styles.header}>
+            <Text
+              style={[styles.name, {color: theme.colors.onSurface, flex: 1}]}>
+              {character.name}
+            </Text>
+            {!collapsed && (
+              <View style={styles.actions}>
+                <Action label="↑" onPress={() => onMoveUp?.()} disabled={isFirst} />
+                <Action
+                  label="↓"
+                  onPress={() => onMoveDown?.()}
+                  disabled={isLast}
+                />
+                <Action
+                  label="DEL"
+                  onPress={() => deleteCharacter(character.id)}
+                  danger
+                />
+              </View>
+            )}
+          </View>
 
+          {!collapsed && (
             <View style={styles.statsContainer}>
               <CompactStatCounter
                 label="Wounds"
                 value={character.wounds}
                 maxValue={character.maxWounds}
                 onIncrement={() =>
-                  incrementCharacterStat(character.id, "wounds", 1)
+                  incrementCharacterStat(character.id, 'wounds', 1)
                 }
                 onDecrement={() =>
-                  decrementCharacterStat(character.id, "wounds", 1)
+                  decrementCharacterStat(character.id, 'wounds', 1)
                 }
               />
-
               <CompactStatCounter
                 label="Might"
                 value={character.might}
                 onIncrement={() =>
-                  incrementCharacterStat(character.id, "might", 1)
+                  incrementCharacterStat(character.id, 'might', 1)
                 }
                 onDecrement={() =>
-                  decrementCharacterStat(character.id, "might", 1)
+                  decrementCharacterStat(character.id, 'might', 1)
                 }
               />
-
               <CompactStatCounter
                 label="Will"
                 value={character.will}
                 onIncrement={() =>
-                  incrementCharacterStat(character.id, "will", 1)
+                  incrementCharacterStat(character.id, 'will', 1)
                 }
                 onDecrement={() =>
-                  decrementCharacterStat(character.id, "will", 1)
+                  decrementCharacterStat(character.id, 'will', 1)
                 }
               />
-
               <CompactStatCounter
-                label="Faith"
-                value={character.faith}
+                label="Fate"
+                value={character.fate}
                 onIncrement={() =>
-                  incrementCharacterStat(character.id, "faith", 1)
+                  incrementCharacterStat(character.id, 'fate', 1)
                 }
                 onDecrement={() =>
-                  decrementCharacterStat(character.id, "faith", 1)
+                  decrementCharacterStat(character.id, 'fate', 1)
                 }
               />
             </View>
-          </Card.Content>
-        </Card>
+          )}
+        </View>
       </Pressable>
     </View>
   );
@@ -147,35 +154,52 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    marginHorizontal: 12,
+    marginHorizontal: 16,
     marginVertical: 6,
   },
   card: {
-    marginBottom: 4,
+    borderWidth: 1,
   },
   cardContent: {
-    paddingVertical: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
   },
   cardContentCollapsed: {
-    paddingVertical: 4,
+    paddingVertical: 14,
+    paddingHorizontal: 12,
   },
   header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 8,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     gap: 8,
+    marginBottom: 4,
+  },
+  name: {
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: 0.3,
+  },
+  actions: {
+    flexDirection: 'row',
+    gap: 4,
+  },
+  action: {
+    borderWidth: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    minWidth: 32,
+    alignItems: 'center',
+  },
+  actionLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.5,
   },
   statsContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 8,
-    gap: 2,
-    paddingHorizontal: 4,
-  },
-  reorderControls: {
-    flexDirection: "row",
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 10,
     gap: 4,
-    justifyContent: "flex-end",
   },
 });

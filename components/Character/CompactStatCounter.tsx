@@ -1,7 +1,6 @@
-import React from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-import { Text, useTheme } from "react-native-paper";
-import MaterialIcons from "react-native-vector-icons/MaterialIcons";
+import React from 'react';
+import {Pressable, StyleSheet, View} from 'react-native';
+import {Text, useTheme} from 'react-native-paper';
 
 interface CompactStatCounterProps {
   label: string;
@@ -19,7 +18,6 @@ export const CompactStatCounter: React.FC<CompactStatCounterProps> = ({
   onDecrement,
 }) => {
   const theme = useTheme();
-
   const canIncrement = !maxValue || value < maxValue;
   const canDecrement = value > 0;
 
@@ -29,55 +27,40 @@ export const CompactStatCounter: React.FC<CompactStatCounterProps> = ({
         style={[
           styles.statBlock,
           {
-            flexDirection: "row",
-            alignItems: "center",
-            backgroundColor: theme.colors.primary,
+            borderColor: theme.colors.outline,
+            backgroundColor: theme.colors.surface,
           },
-        ]}
-      >
-        <View style={{ backgroundColor: theme.colors.primary }}>
-          <Pressable
-            onPress={onIncrement}
-            disabled={!canIncrement}
-            style={({ pressed }) => [
-              styles.arrowButton,
-              pressed && canIncrement && styles.arrowButtonPressed,
-            ]}
-          >
-            <MaterialIcons
-              name="arrow-drop-up"
-              size={24}
-              color={canIncrement ? theme.colors.onPrimary : "#cccccc"}
-            />
-          </Pressable>
-
-          <Pressable
-            onPress={onDecrement}
-            disabled={!canDecrement}
-            style={({ pressed }) => [
-              styles.arrowButton,
-              pressed && canDecrement && styles.arrowButtonPressed,
-            ]}
-          >
-            <MaterialIcons
-              name="arrow-drop-down"
-              size={24}
-              color={canDecrement ? theme.colors.onPrimary : "#cccccc"}
-            />
-          </Pressable>
-        </View>
+        ]}>
+        <Pressable
+          onPress={onIncrement}
+          disabled={!canIncrement}
+          style={({pressed}) => [
+            styles.arrowButton,
+            pressed && canIncrement && styles.pressed,
+            {opacity: canIncrement ? 1 : 0.3},
+          ]}>
+          <Text style={[styles.arrow, {color: theme.colors.onSurface}]}>▲</Text>
+        </Pressable>
 
         <View style={styles.valueContainer}>
-          <Text style={[styles.value, { color: theme.colors.onPrimary }]}>
+          <Text style={[styles.value, {color: theme.colors.onSurface}]}>
             {value}
           </Text>
         </View>
+
+        <Pressable
+          onPress={onDecrement}
+          disabled={!canDecrement}
+          style={({pressed}) => [
+            styles.arrowButton,
+            pressed && canDecrement && styles.pressed,
+            {opacity: canDecrement ? 1 : 0.3},
+          ]}>
+          <Text style={[styles.arrow, {color: theme.colors.onSurface}]}>▼</Text>
+        </Pressable>
       </View>
 
-      <Text
-        variant="labelLarge"
-        style={[styles.label, { color: theme.colors.onSurfaceVariant }]}
-      >
+      <Text style={[styles.label, {color: theme.colors.onSurfaceVariant}]}>
         {label}
       </Text>
     </View>
@@ -86,40 +69,45 @@ export const CompactStatCounter: React.FC<CompactStatCounterProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    alignItems: "center",
-    gap: 4,
+    alignItems: 'center',
+    gap: 6,
     flex: 1,
   },
   statBlock: {
-    width: 60,
-    height: 60,
-    borderRadius: 6,
-    borderWidth: 2,
-    borderColor: "#000",
-    overflow: "hidden",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 2,
+    width: 56,
+    borderWidth: 1,
+    overflow: 'hidden',
+    alignItems: 'center',
   },
   arrowButton: {
-    padding: 2,
-    justifyContent: "center",
-    alignItems: "center",
+    width: '100%',
+    paddingVertical: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  arrowButtonPressed: {
-    opacity: 0.7,
+  pressed: {
+    opacity: 0.5,
+  },
+  arrow: {
+    fontSize: 8,
+    lineHeight: 10,
   },
   valueContainer: {
-    justifyContent: "center",
-    alignItems: "center",
-    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 4,
+    minHeight: 28,
   },
   value: {
-    fontSize: 24,
-    fontWeight: "bold",
+    fontSize: 20,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   label: {
-    textAlign: "center",
-    marginTop: 2,
+    fontSize: 9,
+    letterSpacing: 0.8,
+    fontWeight: '600',
+    textAlign: 'center',
+    textTransform: 'uppercase',
   },
 });
