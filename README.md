@@ -9,6 +9,7 @@ During a game you often need a quick answer to: *how many models have I lost, am
 - **Good / Evil factions** — switch between sides; each has its own army size, losses, and character list
 - **Army status** — set starting size, record units lost, and see live **50%** and **25%** threshold counts, plus army status (Normal / Broken / Defeated)
 - **Characters** — add heroes (with autocomplete from the MESBG character data), then tap to adjust **Wounds**, **Might**, **Will**, and **Fate** as the game progresses
+- **Tablet support** — dense army strip and multi-column character grid on larger screens; phones stay portrait with the classic boxed tracker
 - **Local persistence** — army and character state is saved on device so you can leave and come back
 
 UI follows a minimal black/white style with a red accent (light for Good, inverted for Evil).
