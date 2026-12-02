@@ -3,6 +3,7 @@ import {Keyboard, ScrollView, StyleSheet, View} from 'react-native';
 import {Button, Dialog, Text, TextInput, useTheme} from 'react-native-paper';
 import {NOTHING_RED} from '../../constants/nothingTheme';
 import {useCharacters} from '../../context/CharacterContext';
+import {useContentLayout} from '../../hooks/useContentLayout';
 
 interface CharacterStat {
   statType: 'Wounds' | 'Might' | 'Will' | 'Fate';
@@ -20,6 +21,7 @@ export const AddCharacterForm: React.FC<AddCharacterFormProps> = ({
 }) => {
   const {addCharacter} = useCharacters();
   const theme = useTheme();
+  const {dialogMaxWidth} = useContentLayout();
 
   const [name, setName] = useState('');
   const [wounds, setWounds] = useState('');
@@ -110,7 +112,15 @@ export const AddCharacterForm: React.FC<AddCharacterFormProps> = ({
     <Dialog
       visible={visible}
       onDismiss={onDismiss}
-      style={{backgroundColor: theme.colors.surface, borderRadius: 0}}>
+      style={[
+        {
+          backgroundColor: theme.colors.surface,
+          borderRadius: 0,
+          alignSelf: 'center',
+          width: '100%',
+        },
+        dialogMaxWidth != null ? {maxWidth: dialogMaxWidth} : null,
+      ]}>
       <Dialog.Title
         style={{color: theme.colors.onSurface, letterSpacing: 1}}>
         ADD CHARACTER

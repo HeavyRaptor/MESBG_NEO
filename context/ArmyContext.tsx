@@ -1,13 +1,14 @@
 import React, {
-    createContext,
-    useCallback,
-    useContext,
-    useEffect,
-    useState,
-} from "react";
-import { AppData, Army, ArmyFaction } from "../types/army";
-import { defaultAppData } from "../utils/defaultData";
-import { storage } from "../utils/storage";
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from 'react';
+import {Army, ArmyFaction} from '../types/army';
+import {defaultAppData} from '../utils/defaultData';
+import {createDemoSeed} from '../utils/devSeed';
+import {storage} from '../utils/storage';
 
 interface ArmyContextType {
   activeFaction: ArmyFaction;
@@ -20,20 +21,23 @@ interface ArmyContextType {
   switchFaction: (faction: ArmyFaction) => void;
   updateArmySize: (faction: ArmyFaction, size: number) => void;
   recordUnitLoss: (faction: ArmyFaction, count: number) => void;
+  /** __DEV__ only — loads demo army sizes for both factions. */
+  seedDemoArmies: () => void;
 
   // Utility functions
   getBreakingPoint: (faction: ArmyFaction) => number; // 50%
   getDefeatedPoint: (faction: ArmyFaction) => number; // 25%
-  getArmyStatus: (faction: ArmyFaction) => "normal" | "broken" | "defeated";
+  getArmyStatus: (faction: ArmyFaction) => 'normal' | 'broken' | 'defeated';
 }
 
 const ArmyContext = createContext<ArmyContextType | undefined>(undefined);
 
-export const ArmyProvider: React.FC<{ children: React.ReactNode }> = ({
-  children,
-}) => {
-  const [activeFaction, setActiveFaction] = useState<ArmyFaction>("good");
-  const [armies, setArmies] = useState<{ good: Army; evil: Army }>(
+export const ArmyProvider: React.FC<{
+  children: React.ReactNode;
+  seedDemo?: boolean;
+}> = ({children, seedDemo = false}) => {
+  const [activeFaction, setActiveFaction] = useState<ArmyFaction>('good');
+  const [armies, setArmies] = useState<{good: Army; evil: Army}>(
     defaultAppData.armies,
   );
   const [isLoading, setIsLoading] = useState(true);
@@ -42,42 +46,51 @@ export const ArmyProvider: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     const loadData = async () => {
       try {
+        if (__DEV__ && seedDemo) {
+          const demo = createDemoSeed();
+          setArmies(demo.armies);
+          await storage.saveData(demo);
+          return;
+        }
         const data = await storage.loadData();
         if (data) {
           setArmies(data.armies);
         } else {
-          // Initialize with default data
           await storage.saveData(defaultAppData);
         }
       } catch (error) {
-        console.error("Error initializing armies:", error);
+        console.error('Error initializing armies:', error);
       } finally {
         setIsLoading(false);
       }
     };
 
     loadData();
-  }, []);
+  }, [seedDemo]);
 
-  // Save to storage whenever armies change
+  // Persist army fields only — character lists are owned by CharacterContext.
   useEffect(() => {
-    if (!isLoading) {
-      const saveData = async () => {
-        const currentCharacters = await storage.loadCharacters("good");
-        const evilCharacters = await storage.loadCharacters("evil");
-
-        const data: AppData = {
-          armies,
-          characters: {
-            good: currentCharacters,
-            evil: evilCharacters,
-          },
-        };
-        await storage.saveData(data);
-      };
-
-      saveData();
+    if (isLoading) {
+      return;
     }
+    let cancelled = false;
+    (async () => {
+      try {
+        const data = await storage.loadData();
+        if (cancelled) {
+          return;
+        }
+        await storage.saveData({
+          ...data,
+          armies,
+        });
+      } catch (error) {
+        console.error("Error saving armies:", error);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [armies, isLoading]);
 
   const switchFaction = useCallback((faction: ArmyFaction) => {
@@ -135,15 +148,22 @@ export const ArmyProvider: React.FC<{ children: React.ReactNode }> = ({
       const breakingPoint = getBreakingPoint(faction);
 
       if (army.totalSize - army.unitsLost <= defeatedPoint) {
-        return "defeated";
+        return 'defeated';
       }
       if (army.totalSize - army.unitsLost <= breakingPoint) {
-        return "broken";
+        return 'broken';
       }
-      return "normal";
+      return 'normal';
     },
     [armies, getBreakingPoint, getDefeatedPoint],
   );
+
+  const seedDemoArmies = useCallback(() => {
+    if (!__DEV__) {
+      return;
+    }
+    setArmies(createDemoSeed().armies);
+  }, []);
 
   const value: ArmyContextType = {
     activeFaction,
@@ -152,6 +172,7 @@ export const ArmyProvider: React.FC<{ children: React.ReactNode }> = ({
     switchFaction,
     updateArmySize,
     recordUnitLoss,
+    seedDemoArmies,
     getBreakingPoint,
     getDefeatedPoint,
     getArmyStatus,

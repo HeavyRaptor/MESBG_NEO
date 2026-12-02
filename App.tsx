@@ -12,7 +12,11 @@ import {ArmyProvider, useArmy} from './context/ArmyContext';
 import {CharacterProvider} from './context/CharacterContext';
 import HomeScreen from './src/screens/HomeScreen';
 
-function ThemedApp() {
+type AppProps = {
+  seedDemo?: boolean;
+};
+
+function ThemedShell() {
   const {activeFaction} = useArmy();
   const theme = themeForFaction(activeFaction);
   const isEvil = activeFaction === 'evil';
@@ -23,18 +27,20 @@ function ThemedApp() {
         barStyle={isEvil ? 'light-content' : 'dark-content'}
         backgroundColor={theme.colors.background}
       />
-      <CharacterProvider>
-        <HomeScreen />
-      </CharacterProvider>
+      <HomeScreen />
     </PaperProvider>
   );
 }
 
-function App() {
+function App({seedDemo}: AppProps) {
+  const doSeed = __DEV__ && !!seedDemo;
+
   return (
     <SafeAreaProvider>
-      <ArmyProvider>
-        <ThemedApp />
+      <ArmyProvider seedDemo={doSeed}>
+        <CharacterProvider seedDemo={doSeed}>
+          <ThemedShell />
+        </CharacterProvider>
       </ArmyProvider>
     </SafeAreaProvider>
   );

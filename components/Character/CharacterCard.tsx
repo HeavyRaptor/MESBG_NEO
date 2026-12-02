@@ -14,6 +14,8 @@ interface CharacterCardProps {
   isLast?: boolean;
   collapsed?: boolean;
   onToggleCollapsed?: () => void;
+  /** Drop outer horizontal margins when parent lays out a grid. */
+  flush?: boolean;
 }
 
 export const CharacterCard: React.FC<CharacterCardProps> = ({
@@ -24,6 +26,7 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
   isLast,
   collapsed = false,
   onToggleCollapsed,
+  flush = false,
 }) => {
   const theme = useTheme();
   const {incrementCharacterStat, decrementCharacterStat, deleteCharacter} =
@@ -64,7 +67,7 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
   );
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, flush && styles.containerFlush]}>
       <Pressable
         onPress={onToggleCollapsed}
         style={({pressed}) => [
@@ -156,6 +159,11 @@ const styles = StyleSheet.create({
   container: {
     marginHorizontal: 16,
     marginVertical: 6,
+  },
+  containerFlush: {
+    marginHorizontal: 0,
+    marginVertical: 0,
+    width: '100%',
   },
   card: {
     borderWidth: 1,

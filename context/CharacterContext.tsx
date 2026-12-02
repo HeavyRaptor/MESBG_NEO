@@ -3,15 +3,23 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
+  useRef,
   useState,
 } from 'react';
 import 'react-native-get-random-values';
 import {v4 as uuidv4} from 'uuid';
 import {Character} from '../types/army';
+import {createDemoSeed} from '../utils/devSeed';
 import {storage} from '../utils/storage';
 import {useArmy} from './ArmyContext';
 
 type CharacterStatKey = 'wounds' | 'might' | 'will' | 'fate';
+
+type CharactersByFaction = {
+  good: Character[];
+  evil: Character[];
+};
 
 interface CharacterContextType {
   characters: Character[];
@@ -41,42 +49,93 @@ interface CharacterContextType {
     amount?: number,
   ) => void;
   reorderCharacters: (oldIndex: number, newIndex: number) => void;
+  /** __DEV__ only — replaces both factions with demo heroes. */
+  seedDemoCharacters: () => void;
 }
 
 const CharacterContext = createContext<CharacterContextType | undefined>(
   undefined,
 );
 
-export const CharacterProvider: React.FC<{children: React.ReactNode}> = ({
-  children,
-}) => {
-  const {activeFaction, isLoading: armyLoading} = useArmy();
-  const [characters, setCharacters] = useState<Character[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+const emptyByFaction = (): CharactersByFaction => ({
+  good: [],
+  evil: [],
+});
 
+export const CharacterProvider: React.FC<{
+  children: React.ReactNode;
+  seedDemo?: boolean;
+}> = ({children, seedDemo = false}) => {
+  const {activeFaction, isLoading: armyLoading} = useArmy();
+  const [byFaction, setByFaction] =
+    useState<CharactersByFaction>(emptyByFaction);
+  const [isLoading, setIsLoading] = useState(true);
+  const hydrated = useRef(false);
+
+  // Load both factions once — never reload on tab switch.
   useEffect(() => {
-    const loadCharacters = async () => {
+    if (armyLoading) {
+      return;
+    }
+
+    let cancelled = false;
+    (async () => {
       try {
-        const chars = await storage.loadCharacters(activeFaction);
-        setCharacters(chars);
+        if (__DEV__ && seedDemo) {
+          const demo = createDemoSeed();
+          if (!cancelled) {
+            setByFaction({
+              good: demo.characters.good,
+              evil: demo.characters.evil,
+            });
+            hydrated.current = true;
+          }
+          return;
+        }
+        const [good, evil] = await Promise.all([
+          storage.loadCharacters('good'),
+          storage.loadCharacters('evil'),
+        ]);
+        if (!cancelled) {
+          setByFaction({good, evil});
+          hydrated.current = true;
+        }
       } catch (error) {
         console.error('Error loading characters:', error);
-        setCharacters([]);
+        if (!cancelled) {
+          setByFaction(emptyByFaction());
+          hydrated.current = true;
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
+    })();
+
+    return () => {
+      cancelled = true;
     };
+  }, [armyLoading, seedDemo]);
 
-    if (!armyLoading) {
-      loadCharacters();
-    }
-  }, [activeFaction, armyLoading]);
-
+  // Persist both lists when either changes (after hydration).
   useEffect(() => {
-    if (!isLoading && !armyLoading) {
-      storage.saveCharacters(activeFaction, characters);
+    if (!hydrated.current || isLoading || armyLoading) {
+      return;
     }
-  }, [characters, isLoading, armyLoading, activeFaction]);
+    storage.saveCharacters('good', byFaction.good);
+    storage.saveCharacters('evil', byFaction.evil);
+  }, [byFaction, isLoading, armyLoading]);
+
+  const updateActiveList = useCallback(
+    (updater: (list: Character[]) => Character[]) => {
+      setByFaction(prev => ({
+        ...prev,
+        [activeFaction]: updater(prev[activeFaction]),
+      }));
+    },
+    [activeFaction],
+  );
 
   const addCharacter = useCallback(
     (
@@ -94,72 +153,102 @@ export const CharacterProvider: React.FC<{children: React.ReactNode}> = ({
         will: will ?? 0,
         fate: fate ?? 0,
       };
-      setCharacters(prev => [...prev, newCharacter]);
+      updateActiveList(list => [...list, newCharacter]);
     },
-    [],
+    [updateActiveList],
   );
 
-  const deleteCharacter = useCallback((id: string) => {
-    setCharacters(prev => prev.filter(char => char.id !== id));
-  }, []);
+  const deleteCharacter = useCallback(
+    (id: string) => {
+      updateActiveList(list => list.filter(char => char.id !== id));
+    },
+    [updateActiveList],
+  );
 
   const updateCharacterStat = useCallback(
     (id: string, stat: CharacterStatKey, value: number) => {
-      setCharacters(prev =>
-        prev.map(char =>
+      updateActiveList(list =>
+        list.map(char =>
           char.id === id ? {...char, [stat]: Math.max(0, value)} : char,
         ),
       );
     },
-    [],
+    [updateActiveList],
   );
 
   const incrementCharacterStat = useCallback(
     (id: string, stat: CharacterStatKey, amount = 1) => {
-      setCharacters(prev =>
-        prev.map(char =>
+      updateActiveList(list =>
+        list.map(char =>
           char.id === id ? {...char, [stat]: char[stat] + amount} : char,
         ),
       );
     },
-    [],
+    [updateActiveList],
   );
 
   const decrementCharacterStat = useCallback(
     (id: string, stat: CharacterStatKey, amount = 1) => {
-      setCharacters(prev =>
-        prev.map(char =>
+      updateActiveList(list =>
+        list.map(char =>
           char.id === id
             ? {...char, [stat]: Math.max(0, char[stat] - amount)}
             : char,
         ),
       );
     },
-    [],
+    [updateActiveList],
   );
 
   const reorderCharacters = useCallback(
     (oldIndex: number, newIndex: number) => {
-      setCharacters(prev => {
-        const newList = [...prev];
-        const [movedItem] = newList.splice(oldIndex, 1);
-        newList.splice(newIndex, 0, movedItem);
-        return newList;
+      updateActiveList(list => {
+        const next = [...list];
+        const [movedItem] = next.splice(oldIndex, 1);
+        next.splice(newIndex, 0, movedItem);
+        return next;
       });
     },
-    [],
+    [updateActiveList],
   );
 
-  const value: CharacterContextType = {
-    characters,
-    isLoading,
-    addCharacter,
-    deleteCharacter,
-    updateCharacterStat,
-    incrementCharacterStat,
-    decrementCharacterStat,
-    reorderCharacters,
-  };
+  const seedDemoCharacters = useCallback(() => {
+    if (!__DEV__) {
+      return;
+    }
+    const demo = createDemoSeed();
+    setByFaction({
+      good: demo.characters.good,
+      evil: demo.characters.evil,
+    });
+  }, []);
+
+  const characters = byFaction[activeFaction];
+
+  const value = useMemo<CharacterContextType>(
+    () => ({
+      characters,
+      isLoading,
+      addCharacter,
+      deleteCharacter,
+      updateCharacterStat,
+      incrementCharacterStat,
+      decrementCharacterStat,
+      reorderCharacters,
+      seedDemoCharacters,
+    }),
+    [
+      characters,
+      isLoading,
+      addCharacter,
+      deleteCharacter,
+      updateCharacterStat,
+      incrementCharacterStat,
+      decrementCharacterStat,
+      reorderCharacters,
+      seedDemoCharacters,
+    ],
+  );
 
   return (
     <CharacterContext.Provider value={value}>

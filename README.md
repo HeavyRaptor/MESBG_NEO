@@ -27,4 +27,22 @@ npm start          # Metro
 npm run android    # build & run (emulator or device)
 ```
 
+### Demo seed (debug builds only)
+
+After a reinstall wipes AsyncStorage, load sample armies + heroes:
+
+```sh
+npm run seed:android                 # default adb device
+npm run seed:android -- emulator-5556
+```
+
+Or via adb directly:
+
+```sh
+adb shell am force-stop bobs.armytracker
+adb shell am start -n bobs.armytracker/.MainActivity --ez seed_demo true
+```
+
+In a debug build with an empty list, tap **LOAD DEMO DATA** on the empty state.
+
 See the [React Native environment setup](https://reactnative.dev/docs/set-up-your-environment) guide if you need JDK / Android SDK tooling.

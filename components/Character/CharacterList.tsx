@@ -1,8 +1,11 @@
 import React, {useState} from 'react';
 import {Pressable, ScrollView, StyleSheet, View} from 'react-native';
 import {Text, useTheme} from 'react-native-paper';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {NOTHING_RED} from '../../constants/nothingTheme';
+import {useArmy} from '../../context/ArmyContext';
 import {useCharacters} from '../../context/CharacterContext';
+import {useContentLayout} from '../../hooks/useContentLayout';
 import {CharacterCard} from './CharacterCard';
 
 interface CharacterListProps {
@@ -12,9 +15,22 @@ interface CharacterListProps {
 export const CharacterList: React.FC<CharacterListProps> = ({
   onAddCharacter,
 }) => {
-  const {characters, reorderCharacters} = useCharacters();
+  const {characters, reorderCharacters, seedDemoCharacters} = useCharacters();
+  const {seedDemoArmies} = useArmy();
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const {columns, width} = useContentLayout();
   const [collapsedCards, setCollapsedCards] = useState<Set<string>>(new Set());
+  // Keep the button clear of the gesture/nav bar; background still paints edge-to-edge.
+  const addButtonBottomPad = 12 + Math.max(insets.bottom, 0);
+
+  const loadDemo = () => {
+    if (!__DEV__) {
+      return;
+    }
+    seedDemoArmies();
+    seedDemoCharacters();
+  };
 
   const toggleCollapsed = (characterId: string) => {
     setCollapsedCards(prev => {
@@ -49,6 +65,7 @@ export const CharacterList: React.FC<CharacterListProps> = ({
         {
           backgroundColor: theme.colors.primary,
           opacity: pressed ? 0.8 : 1,
+          marginBottom: addButtonBottomPad,
         },
       ]}>
       <View style={[styles.addDot, {backgroundColor: NOTHING_RED}]} />
@@ -65,10 +82,38 @@ export const CharacterList: React.FC<CharacterListProps> = ({
           style={[styles.emptyText, {color: theme.colors.onSurfaceVariant}]}>
           No characters yet
         </Text>
-        <AddButton inset={false} />
+        {__DEV__ ? (
+          <Pressable
+            onPress={loadDemo}
+            style={({pressed}) => [
+              styles.devSeedButton,
+              {
+                borderColor: theme.colors.outline,
+                opacity: pressed ? 0.7 : 1,
+              },
+            ]}>
+            <Text
+              style={[
+                styles.devSeedLabel,
+                {color: theme.colors.onSurfaceVariant},
+              ]}>
+              LOAD DEMO DATA
+            </Text>
+          </Pressable>
+        ) : null}
+        <View style={styles.emptySpacer} />
+        <AddButton />
       </View>
     );
   }
+
+  const useGrid = columns > 1;
+  const listPad = 16;
+  const columnGap = 10;
+  const rowGap = 12;
+  const cellWidth = useGrid
+    ? (width - listPad * 2 - columnGap * (columns - 1)) / columns
+    : undefined;
 
   return (
     <View style={styles.container}>
@@ -81,20 +126,40 @@ export const CharacterList: React.FC<CharacterListProps> = ({
           CHARACTERS
         </Text>
 
-        {characters.map((character, index) => (
-          <CharacterCard
-            key={character.id}
-            character={character}
-            onMoveUp={() => handleMoveUp(index)}
-            onMoveDown={() => handleMoveDown(index)}
-            isFirst={index === 0}
-            isLast={index === characters.length - 1}
-            collapsed={collapsedCards.has(character.id)}
-            onToggleCollapsed={() => toggleCollapsed(character.id)}
-          />
-        ))}
-
-        <View style={styles.spacer} />
+        <View
+          style={
+            useGrid
+              ? [styles.grid, {paddingHorizontal: listPad}]
+              : styles.stack
+          }>
+          {characters.map((character, index) => {
+            const endOfRow = (index + 1) % columns === 0;
+            return (
+              <View
+                key={character.id}
+                style={
+                  useGrid
+                    ? {
+                        width: cellWidth,
+                        marginRight: endOfRow ? 0 : columnGap,
+                        marginBottom: rowGap,
+                      }
+                    : undefined
+                }>
+                <CharacterCard
+                  character={character}
+                  onMoveUp={() => handleMoveUp(index)}
+                  onMoveDown={() => handleMoveDown(index)}
+                  isFirst={index === 0}
+                  isLast={index === characters.length - 1}
+                  collapsed={collapsedCards.has(character.id)}
+                  onToggleCollapsed={() => toggleCollapsed(character.id)}
+                  flush={useGrid}
+                />
+              </View>
+            );
+          })}
+        </View>
       </ScrollView>
 
       <AddButton />
@@ -110,7 +175,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingTop: 16,
+    paddingTop: 10,
     paddingBottom: 8,
   },
   title: {
@@ -120,19 +185,42 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 2,
   },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'flex-start',
+  },
+  stack: {
+    flexDirection: 'column',
+    // CharacterCard owns horizontal/vertical margins on phone
+  },
   emptyContainer: {
     flex: 1,
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    gap: 20,
+    paddingTop: 24,
+  },
+  emptySpacer: {
+    flex: 1,
   },
   emptyText: {
     fontSize: 14,
     letterSpacing: 0.5,
     textAlign: 'center',
+    marginHorizontal: 16,
+  },
+  devSeedButton: {
+    alignSelf: 'center',
+    marginTop: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderWidth: 1,
+  },
+  devSeedLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.5,
   },
   addButton: {
-    marginVertical: 12,
+    marginTop: 12,
     paddingVertical: 14,
     flexDirection: 'row',
     alignItems: 'center',
@@ -155,8 +243,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 2,
-  },
-  spacer: {
-    height: 8,
   },
 });

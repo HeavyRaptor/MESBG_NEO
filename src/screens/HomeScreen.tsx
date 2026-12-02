@@ -67,35 +67,39 @@ export default function HomeScreen() {
   const [addCharacterDialogVisible, setAddCharacterDialogVisible] =
     useState(false);
 
+  // Full-bleed background under system bars; only inset the top for the status bar.
+  // Bottom inset is applied on the Add Character button so the strip clears the
+  // home indicator without leaving an unpainted gap at the screen edge.
   if (isLoading) {
     return (
-      <SafeAreaView
-        edges={['top']}
-        style={[styles.container, {backgroundColor: theme.colors.background}]}
-      />
+      <View
+        style={[styles.container, {backgroundColor: theme.colors.background}]}>
+        <SafeAreaView edges={['top']} style={styles.container} />
+      </View>
     );
   }
 
   return (
-    <SafeAreaView
-      edges={['top']}
+    <View
       style={[styles.container, {backgroundColor: theme.colors.background}]}>
-      <View style={styles.header}>
-        <FactionToggle />
-      </View>
+      <SafeAreaView edges={['top']} style={styles.container}>
+        <View style={styles.header}>
+          <FactionToggle />
+        </View>
 
-      <View style={styles.content}>
-        <ArmyTrackerHeader />
-        <CharacterList
-          onAddCharacter={() => setAddCharacterDialogVisible(true)}
+        <View style={styles.content}>
+          <ArmyTrackerHeader />
+          <CharacterList
+            onAddCharacter={() => setAddCharacterDialogVisible(true)}
+          />
+        </View>
+
+        <AddCharacterForm
+          visible={addCharacterDialogVisible}
+          onDismiss={() => setAddCharacterDialogVisible(false)}
         />
-      </View>
-
-      <AddCharacterForm
-        visible={addCharacterDialogVisible}
-        onDismiss={() => setAddCharacterDialogVisible(false)}
-      />
-    </SafeAreaView>
+      </SafeAreaView>
+    </View>
   );
 }
 
@@ -105,8 +109,8 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 8,
+    paddingTop: 8,
+    paddingBottom: 6,
   },
   toggle: {
     flexDirection: 'row',
