@@ -75,6 +75,33 @@ function stripHtml(html: string): string {
     .replace(/&nbsp;/g, ' ');
 }
 
+/** Parenthetical aliases that are too generic to score alone (Race/type words). */
+const GENERIC_PAREN_ALIASES = new Set([
+  'man',
+  'men',
+  'elf',
+  'elves',
+  'dwarf',
+  'dwarves',
+  'hobbit',
+  'orc',
+  'orcs',
+  'uruk',
+  'goblin',
+  'troll',
+  'bear',
+  'spider',
+  'warg',
+  'horse',
+  'pony',
+  'spirit',
+  'monster',
+  'hero',
+  'warrior',
+  'infantry',
+  'cavalry',
+]);
+
 /**
  * Name variants longest-first. Avoid bare single-token matches as the only
  * evidence — those are handled only with a strong POINTS header.
@@ -93,16 +120,31 @@ export function nameVariants(displayName: string): string[] {
   // Drop comma suffix: "Gimli, Son of Gloin" → "Gimli"
   const beforeComma = displayName.split(',')[0];
   add(normalize(beforeComma.replace(/\([^)]*\)/g, ' ')));
-  // Parenthetical alias alone: "Strider"
+  // Parenthetical alias alone: "Strider" — skip generic race/type words
+  // ("Man" matched every Man-race profile for "Grimbeorn (Man)").
   const paren = /\(([^)]+)\)/.exec(displayName);
   if (paren) {
-    add(normalize(paren[1]));
+    const alias = normalize(paren[1]);
+    if (alias && !GENERIC_PAREN_ALIASES.has(alias)) {
+      add(alias);
+    }
   }
   return out.sort((a, b) => b.length - a.length);
 }
 
 function escapeRe(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** True when variant appears as its own title line (OCR often drops "N POINTS"). */
+function hasTitleLine(raw: string, variant: string): boolean {
+  const esc = escapeRe(variant).replace(/ /g, '[\\s.\\u2026·]+');
+  // Line containing essentially just the name (optional trailing dots / junk).
+  const re = new RegExp(
+    `(?:^|[\\n\\r])\\s*${esc}\\s*[.\\u2026·]*\\s*(?=[\\n\\r]|$)`,
+    'im',
+  );
+  return re.test(raw);
 }
 
 /**
@@ -113,6 +155,7 @@ export function scoreProfilePage(text: string, displayName: string): number {
   const raw = text;
   const nt = ` ${normalize(raw)} `;
   const variants = nameVariants(displayName);
+  const baseName = normalize(displayName.replace(/\([^)]*\)/g, ' '));
   let best = 0;
 
   for (const variant of variants) {
@@ -126,6 +169,7 @@ export function scoreProfilePage(text: string, displayName: string): number {
 
     const tokenCount = variant.split(' ').filter(Boolean).length;
     let score = tokenCount >= 2 ? 15 : 5; // short aliases need stronger chrome
+    let strongHeader = false;
 
     // "NAME …… N POINTS" header — strongest signal.
     // Use [\s\S] so OCR line-breaks / leader dots still match.
@@ -135,10 +179,15 @@ export function scoreProfilePage(text: string, displayName: string): number {
     );
     if (headerRe.test(nt)) {
       score += 130;
+      strongHeader = true;
+    } else if (hasTitleLine(raw, variant)) {
+      // Fixed-layout / OCR pages often title the sheet without a readable POINTS.
+      score += 120;
+      strongHeader = true;
     }
 
-    // Profile chrome
-    if (/\b\d+\s*points\b/i.test(raw)) {
+    // Profile cost "N POINTS" (digit-prefixed); "Fate Points" prose won't match.
+    if (/(^|[^A-Za-z])\d+\s*points\b/i.test(raw)) {
       score += 25;
     }
     if (/\bwargear\b/i.test(nt)) {
@@ -168,8 +217,30 @@ export function scoreProfilePage(text: string, displayName: string): number {
       score -= 80;
     }
 
-    // Short alias alone on a page without header → reject-ish
-    if (tokenCount < 2 && score < MIN_PROFILE_SCORE) {
+    // Sibling form collision: "Grimbeorn (Man)" must not win on the Bear sheet.
+    if (
+      baseName &&
+      variant === baseName &&
+      /\([^)]+\)/.test(displayName) &&
+      hasTitleLine(raw, `${baseName} the bear`)
+    ) {
+      score -= 150;
+    }
+    // And "Grimbeorn the Bear" should not prefer a page titled only "Grimbeorn".
+    if (
+      / the bear$/.test(normalize(displayName)) &&
+      variant === normalize(displayName) &&
+      hasTitleLine(raw, baseName) &&
+      !hasTitleLine(raw, variant)
+    ) {
+      // Looking up the Bear form on a page that only titles the Man form.
+      score -= 80;
+    }
+
+    // Short alias alone on a page without a real title/POINTS header → reject-ish
+    if (tokenCount < 2 && !strongHeader) {
+      score = Math.min(score, 40);
+    } else if (tokenCount < 2 && score < MIN_PROFILE_SCORE) {
       score = Math.min(score, 40);
     }
 

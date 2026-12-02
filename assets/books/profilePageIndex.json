@@ -1,21 +1,16 @@
 {
   "meta": {
-    "bookId": "armies-middle-earth",
-    "sourcePdf": "Armies of Middle-Earth.pdf",
-    "pageCount": 198,
-    "entryCount": 193
+    "generatedAt": "2026-12-02T20:42:05.754Z",
+    "entryCount": 184,
+    "sources": [
+      "armies-middle-earth"
+    ]
   },
   "entries": {
     "Aldrac, Warlord of Carn Dum": {
       "bookId": "armies-middle-earth",
       "page": 136,
       "score": 230,
-      "format": "pdf"
-    },
-    "Amdur, Lord of Blades": {
-      "bookId": "armies-middle-earth",
-      "page": 143,
-      "score": 105,
       "format": "pdf"
     },
     "Angbor the Fearless": {
@@ -122,8 +117,8 @@
     },
     "Beorn (Man)": {
       "bookId": "armies-middle-earth",
-      "page": 49,
-      "score": 270,
+      "page": 79,
+      "score": 175,
       "format": "pdf"
     },
     "Beorning": {
@@ -171,10 +166,10 @@
     "Black Numenorean Knight": {
       "bookId": "armies-middle-earth",
       "page": 105,
-      "score": 110,
+      "score": 230,
       "format": "pdf"
     },
-    "Black N\u00famen\u00f3rean Marshal": {
+    "Black Númenórean Marshal": {
       "bookId": "armies-middle-earth",
       "page": 104,
       "score": 280,
@@ -183,7 +178,7 @@
     "Black Numenorean Warrior": {
       "bookId": "armies-middle-earth",
       "page": 105,
-      "score": 110,
+      "score": 230,
       "format": "pdf"
     },
     "Blackroot Vale Archer": {
@@ -219,7 +214,7 @@
     "Captain of Carn Dum": {
       "bookId": "armies-middle-earth",
       "page": 138,
-      "score": 135,
+      "score": 255,
       "format": "pdf"
     },
     "Captain of Dol Amroth": {
@@ -282,7 +277,7 @@
       "score": 105,
       "format": "pdf"
     },
-    "D\u00e1in Ironfoot, King Under the Mountain": {
+    "Dáin Ironfoot, King Under the Mountain": {
       "bookId": "armies-middle-earth",
       "page": 68,
       "score": 230,
@@ -306,13 +301,7 @@
       "score": 150,
       "format": "pdf"
     },
-    "Denethor, Steward of Gondor": {
-      "bookId": "armies-middle-earth",
-      "page": 35,
-      "score": 140,
-      "format": "pdf"
-    },
-    "D\u00e9orwine, Chief of the King's Knights": {
+    "Déorwine, Chief of the King's Knights": {
       "bookId": "armies-middle-earth",
       "page": 31,
       "score": 280,
@@ -330,10 +319,10 @@
       "score": 280,
       "format": "pdf"
     },
-    "Dr\u00fazhag the Beastcaller": {
+    "Drúzhag the Beastcaller": {
       "bookId": "armies-middle-earth",
-      "page": 165,
-      "score": 105,
+      "page": 118,
+      "score": 195,
       "format": "pdf"
     },
     "Duinhir, Lord of the Blackroot Vale": {
@@ -342,7 +331,7 @@
       "score": 280,
       "format": "pdf"
     },
-    "Durb\u00fbrz, Goblin-King of Moria": {
+    "Durbûrz, Goblin-King of Moria": {
       "bookId": "armies-middle-earth",
       "page": 165,
       "score": 105,
@@ -426,12 +415,6 @@
       "score": 150,
       "format": "pdf"
     },
-    "Elendil, High King of Gondor and Arnor": {
-      "bookId": "armies-middle-earth",
-      "page": 25,
-      "score": 105,
-      "format": "pdf"
-    },
     "Elfhelm, Captain of Rohan": {
       "bookId": "armies-middle-earth",
       "page": 31,
@@ -450,28 +433,10 @@
       "score": 255,
       "format": "pdf"
     },
-    "Elrond, Master of Rivendell": {
-      "bookId": "armies-middle-earth",
-      "page": 54,
-      "score": 125,
-      "format": "pdf"
-    },
-    "Eomer, Marshal of the Riddermark": {
-      "bookId": "armies-middle-earth",
-      "page": 34,
-      "score": 125,
-      "format": "pdf"
-    },
     "Fang": {
       "bookId": "armies-middle-earth",
       "page": 152,
       "score": 270,
-      "format": "pdf"
-    },
-    "Faramir, Captain of Gondor": {
-      "bookId": "armies-middle-earth",
-      "page": 35,
-      "score": 140,
       "format": "pdf"
     },
     "Farmer Tolman Cotton": {
@@ -489,7 +454,7 @@
     "Foe Spear Wielder": {
       "bookId": "armies-middle-earth",
       "page": 66,
-      "score": 135,
+      "score": 255,
       "format": "pdf"
     },
     "Folco Boffin": {
@@ -558,16 +523,10 @@
       "score": 280,
       "format": "pdf"
     },
-    "Girion, Lord of Dale": {
-      "bookId": "armies-middle-earth",
-      "page": 51,
-      "score": 140,
-      "format": "pdf"
-    },
     "Glorfindel, Lord of the West": {
       "bookId": "armies-middle-earth",
-      "page": 53,
-      "score": 140,
+      "page": 92,
+      "score": 125,
       "format": "pdf"
     },
     "Goblin Warrior": {
@@ -584,14 +543,20 @@
     },
     "Grimbeorn": {
       "bookId": "armies-middle-earth",
-      "page": 24,
-      "score": 140,
+      "page": 22,
+      "score": 185,
       "format": "pdf"
     },
     "Grimbeorn (Man)": {
       "bookId": "armies-middle-earth",
-      "page": 49,
-      "score": 270,
+      "page": 22,
+      "score": 185,
+      "format": "pdf"
+    },
+    "Grimbeorn the Bear": {
+      "bookId": "armies-middle-earth",
+      "page": 23,
+      "score": 180,
       "format": "pdf"
     },
     "Guard of the Galadhrim Court": {
@@ -621,7 +586,7 @@
     "Haradrim Raider": {
       "bookId": "armies-middle-earth",
       "page": 155,
-      "score": 135,
+      "score": 255,
       "format": "pdf"
     },
     "Haradrim Taskmaster": {
@@ -662,8 +627,8 @@
     },
     "Hobbit Shirriff": {
       "bookId": "armies-middle-earth",
-      "page": 16,
-      "score": 115,
+      "page": 21,
+      "score": 215,
       "format": "pdf"
     },
     "Holfoot Bracegirdle, Shirriff-Leader": {
@@ -672,7 +637,7 @@
       "score": 245,
       "format": "pdf"
     },
-    "H\u00farin the Tall, Warden of the Keys": {
+    "Húrin the Tall, Warden of the Keys": {
       "bookId": "armies-middle-earth",
       "page": 34,
       "score": 265,
@@ -699,7 +664,7 @@
     "Iron Shield Bearer": {
       "bookId": "armies-middle-earth",
       "page": 66,
-      "score": 135,
+      "score": 255,
       "format": "pdf"
     },
     "Isengard Orc Shaman": {
@@ -712,12 +677,6 @@
       "bookId": "armies-middle-earth",
       "page": 107,
       "score": 265,
-      "format": "pdf"
-    },
-    "Isildur, Prince of Numenor": {
-      "bookId": "armies-middle-earth",
-      "page": 49,
-      "score": 140,
       "format": "pdf"
     },
     "Khandish King (Leader)": {
@@ -771,7 +730,7 @@
     "Knight of Dale": {
       "bookId": "armies-middle-earth",
       "page": 51,
-      "score": 150,
+      "score": 270,
       "format": "pdf"
     },
     "Knight of Dol Amroth": {
@@ -825,7 +784,7 @@
     "Minas Tirith Siege Crew": {
       "bookId": "armies-middle-earth",
       "page": 36,
-      "score": 135,
+      "score": 255,
       "format": "pdf"
     },
     "Mirkwood Hunting Spider": {
@@ -861,7 +820,7 @@
     "Moria Goblin Drummer": {
       "bookId": "armies-middle-earth",
       "page": 121,
-      "score": 100,
+      "score": 220,
       "format": "pdf"
     },
     "Moria Goblin Prowler": {
@@ -873,7 +832,7 @@
     "Moria Goblin Shaman": {
       "bookId": "armies-middle-earth",
       "page": 120,
-      "score": 150,
+      "score": 270,
       "format": "pdf"
     },
     "Moria Goblin Warrior": {
@@ -974,8 +933,8 @@
     },
     "Ruffian": {
       "bookId": "armies-middle-earth",
-      "page": 163,
-      "score": 175,
+      "page": 115,
+      "score": 260,
       "format": "pdf"
     },
     "Rutabi, General of the Dragon Legion": {
@@ -990,18 +949,6 @@
       "score": 280,
       "format": "pdf"
     },
-    "Saruman": {
-      "bookId": "armies-middle-earth",
-      "page": 108,
-      "score": 140,
-      "format": "pdf"
-    },
-    "Sauron, the Necromancer": {
-      "bookId": "armies-middle-earth",
-      "page": 24,
-      "score": 140,
-      "format": "pdf"
-    },
     "Serpent Guard": {
       "bookId": "armies-middle-earth",
       "page": 154,
@@ -1010,8 +957,8 @@
     },
     "Serpent Rider": {
       "bookId": "armies-middle-earth",
-      "page": 151,
-      "score": 150,
+      "page": 154,
+      "score": 270,
       "format": "pdf"
     },
     "Sharkey": {
@@ -1032,12 +979,6 @@
       "score": 265,
       "format": "pdf"
     },
-    "Suladan, The Serpent Lord": {
-      "bookId": "armies-middle-earth",
-      "page": 151,
-      "score": 140,
-      "format": "pdf"
-    },
     "Ted Sandyman": {
       "bookId": "armies-middle-earth",
       "page": 115,
@@ -1056,6 +997,12 @@
       "score": 230,
       "format": "pdf"
     },
+    "The Shadow of Rhudaur": {
+      "bookId": "armies-middle-earth",
+      "page": 128,
+      "score": 195,
+      "format": "pdf"
+    },
     "The Watcher in the Water": {
       "bookId": "armies-middle-earth",
       "page": 165,
@@ -1066,6 +1013,12 @@
       "bookId": "armies-middle-earth",
       "page": 31,
       "score": 270,
+      "format": "pdf"
+    },
+    "Thorin III Stonehelm": {
+      "bookId": "armies-middle-earth",
+      "page": 69,
+      "score": 195,
       "format": "pdf"
     },
     "Thorin Oakenshield": {
@@ -1084,12 +1037,6 @@
       "bookId": "armies-middle-earth",
       "page": 26,
       "score": 230,
-      "format": "pdf"
-    },
-    "Troll Brute (Troll)": {
-      "bookId": "armies-middle-earth",
-      "page": 107,
-      "score": 255,
       "format": "pdf"
     },
     "Uruk-hai Shaman": {

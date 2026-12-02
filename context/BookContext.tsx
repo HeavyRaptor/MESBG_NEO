@@ -29,8 +29,8 @@ const OFFICIAL_CATALOG = bookCatalogJson as BookCatalogEntry[];
 const OFFICIAL_IDS = new Set(OFFICIAL_CATALOG.map(b => b.id));
 
 const OTHER_BOOKS_KEY = '@mesbg/otherBooks/v1';
-// Bump when lookup sources change (e.g. profilePageIndex) so stale misses clear.
-const CHAR_BOOK_CACHE_KEY = '@mesbg/characterBookCache/v3';
+// Bump when lookup sources/scorer change so stale hits+misses clear.
+const CHAR_BOOK_CACHE_KEY = '@mesbg/characterBookCache/v5';
 
 export type OtherBookMeta = {
   id: string;
@@ -254,29 +254,37 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
         // Re-lookup if a prior hit's file is gone.
         if (cached && !imported[cached.bookId]) {
           // fall through
-        } else if (cached) {
-          return cached;
         } else {
-          // Cached miss: still allow a cheap static-index retry (OCR PDF path).
-          // Old misses stick otherwise after profilePageIndex was added.
+          // Static OCR index is authoritative for Middle-earth etc. Refresh
+          // sticky wrong hits (and prior misses) when the index disagrees.
           const indexed = lookupInStaticIndex(
             trimmed,
             imported,
             otherMeta,
           );
-          if (!indexed) {
-            return null;
+          if (indexed) {
+            if (
+              !cached ||
+              cached.page !== indexed.page ||
+              cached.bookId !== indexed.bookId
+            ) {
+              const ref: CharacterBookRef = {
+                bookId: indexed.bookId,
+                page: indexed.page,
+                format: indexed.format,
+                score: indexed.score,
+              };
+              const fp = armyGuidesFingerprint(imported);
+              const next = {...charCache, [trimmed]: ref};
+              await persistCharCache(next, fp);
+              return ref;
+            }
+            return cached;
           }
-          const ref: CharacterBookRef = {
-            bookId: indexed.bookId,
-            page: indexed.page,
-            format: indexed.format,
-            score: indexed.score,
-          };
-          const fp = armyGuidesFingerprint(imported);
-          const next = {...charCache, [trimmed]: ref};
-          await persistCharCache(next, fp);
-          return ref;
+          if (cached) {
+            return cached;
+          }
+          return null;
         }
       }
       if (inflight.current[trimmed]) {

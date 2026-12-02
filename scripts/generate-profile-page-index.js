@@ -36,6 +36,32 @@ function normalize(s) {
     .trim();
 }
 
+const GENERIC_PAREN_ALIASES = new Set([
+  'man',
+  'men',
+  'elf',
+  'elves',
+  'dwarf',
+  'dwarves',
+  'hobbit',
+  'orc',
+  'orcs',
+  'uruk',
+  'goblin',
+  'troll',
+  'bear',
+  'spider',
+  'warg',
+  'horse',
+  'pony',
+  'spirit',
+  'monster',
+  'hero',
+  'warrior',
+  'infantry',
+  'cavalry',
+]);
+
 function nameVariants(displayName) {
   const out = [];
   const add = v => {
@@ -48,7 +74,10 @@ function nameVariants(displayName) {
   add(normalize(displayName.split(',')[0].replace(/\([^)]*\)/g, ' ')));
   const paren = /\(([^)]+)\)/.exec(displayName);
   if (paren) {
-    add(normalize(paren[1]));
+    const alias = normalize(paren[1]);
+    if (alias && !GENERIC_PAREN_ALIASES.has(alias)) {
+      add(alias);
+    }
   }
   return out.sort((a, b) => b.length - a.length);
 }
@@ -57,9 +86,19 @@ function escapeRe(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+function hasTitleLine(raw, variant) {
+  const esc = escapeRe(variant).replace(/ /g, '[\\s.\\u2026·]+');
+  const re = new RegExp(
+    `(?:^|[\\n\\r])\\s*${esc}\\s*[.\\u2026·]*\\s*(?=[\\n\\r]|$)`,
+    'im',
+  );
+  return re.test(raw);
+}
+
 function scoreProfilePage(text, displayName) {
   const raw = text;
   const nt = ` ${normalize(raw)} `;
+  const baseName = normalize(displayName.replace(/\([^)]*\)/g, ' '));
   let best = 0;
 
   for (const variant of nameVariants(displayName)) {
@@ -68,6 +107,7 @@ function scoreProfilePage(text, displayName) {
     }
     const tokenCount = variant.split(' ').filter(Boolean).length;
     let score = tokenCount >= 2 ? 15 : 5;
+    let strongHeader = false;
 
     const headerRe = new RegExp(
       `${escapeRe(variant).replace(/ /g, '\\s+')}[\\s\\S]{0,80}?\\d+\\s*points`,
@@ -75,15 +115,21 @@ function scoreProfilePage(text, displayName) {
     );
     if (headerRe.test(nt)) {
       score += 130;
+      strongHeader = true;
+    } else if (hasTitleLine(raw, variant)) {
+      score += 120;
+      strongHeader = true;
     }
-    if (/\b\d+\s*points\b/i.test(raw)) {
+    if (/(^|[^A-Za-z])\d+\s*points\b/i.test(raw)) {
       score += 25;
     }
     if (/\bwargear\b/i.test(nt)) {
       score += 30;
     }
-    // OCR often yields "Mmv" / broken Mv Fv columns
-    if (/\bm+v\b[\s\S]{0,80}\bfv\b/i.test(nt) || /\bm\s*v\b[\s\S]{0,80}\bf\s*v\b/i.test(nt)) {
+    if (
+      /\bm+v\b[\s\S]{0,80}\bfv\b/i.test(nt) ||
+      /\bm\s*v\b[\s\S]{0,80}\bf\s*v\b/i.test(nt)
+    ) {
       score += 35;
     }
     if (/\bunit type\b/i.test(nt)) {
@@ -99,7 +145,25 @@ function scoreProfilePage(text, displayName) {
     if (pointsCount >= 8) {
       score -= 80;
     }
-    if (tokenCount < 2 && score < MIN_PROFILE_SCORE) {
+    if (
+      baseName &&
+      variant === baseName &&
+      /\([^)]+\)/.test(displayName) &&
+      hasTitleLine(raw, `${baseName} the bear`)
+    ) {
+      score -= 150;
+    }
+    if (
+      / the bear$/.test(normalize(displayName)) &&
+      variant === normalize(displayName) &&
+      hasTitleLine(raw, baseName) &&
+      !hasTitleLine(raw, variant)
+    ) {
+      score -= 80;
+    }
+    if (tokenCount < 2 && !strongHeader) {
+      score = Math.min(score, 40);
+    } else if (tokenCount < 2 && score < MIN_PROFILE_SCORE) {
       score = Math.min(score, 40);
     }
     best = Math.max(best, score);
