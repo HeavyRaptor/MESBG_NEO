@@ -21,7 +21,7 @@ Prebuilt Android APKs are published on the [Releases](https://github.com/HeavyRa
 
 ## Rulebooks
 
-Books are **user-supplied**. **BOOKS** has fixed slots for the three army guides + rules manual, plus **Other** — every slot accepts **PDF or EPUB**. Catalog: [`assets/books/bookCatalog.json`](assets/books/bookCatalog.json). LoTR PDF profile pages use the curated map [`assets/books/lotrPdfProfilePages.json`](assets/books/lotrPdfProfilePages.json); other guides fall back to on-device text scoring (Middle-earth PDF is skipped to avoid OOM). Hits cache per character; the card **i** appears only when a profile was found.
+Books are **user-supplied**. **BOOKS** has fixed slots for the three army guides + rules manual, plus **Other** — every slot accepts **PDF or EPUB**. Catalog: [`assets/books/bookCatalog.json`](assets/books/bookCatalog.json). Profile lookup scores on-device book text (PDF extract is singleton-locked, temp-file PdfBox load, page text kept on disk and scored one page at a time). Hits cache per character; the card **i** appears only when a profile was found.
 
 **Private bundle (planned, not implemented):** a private build flavor or private repo may pre-seed the same `bookId` files into app storage. Runtime stays identical to import — nothing changes for the public release pipeline.
 

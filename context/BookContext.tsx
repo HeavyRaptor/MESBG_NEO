@@ -33,8 +33,8 @@ const OFFICIAL_IDS = new Set(OFFICIAL_CATALOG.map(b => b.id));
 
 const OTHER_BOOKS_KEY = '@mesbg/otherBooks/v1';
 // Bump when lookup sources/scorer/cache shape change so stale hits clear.
-/** Bump when curated page maps change or old ME index hits must be dropped. */
-const CHAR_BOOK_CACHE_KEY = '@mesbg/characterBookCache/v10';
+/** Bump when lookup strategy changes or stale misses must clear. */
+const CHAR_BOOK_CACHE_KEY = '@mesbg/characterBookCache/v14';
 
 /** Native PDF viewer emits this after a confirmed reject. */
 export const BOOK_MATCH_REJECTED_EVENT = 'mesbgBookMatchRejected';
@@ -69,6 +69,8 @@ interface BookContextType {
   ) => Promise<CharacterBookRef | null>;
   openCharacterBook: (name: string) => Promise<void>;
   isBookImported: (bookId: string) => boolean;
+  /** True while any character→book profile lookup is in flight. */
+  isMatchingProfiles: boolean;
   epubViewer: EpubOpenRequest | null;
   closeEpubViewer: () => void;
 }
@@ -108,9 +110,17 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
   const [cacheFp, setCacheFp] = useState<string>('');
   const [isLoading, setIsLoading] = useState(true);
   const [epubViewer, setEpubViewer] = useState<EpubOpenRequest | null>(null);
+  const [matchingCount, setMatchingCount] = useState(0);
   const inflight = useRef<Record<string, Promise<CharacterBookRef | null>>>({});
   const charCacheRef = useRef(charCache);
   charCacheRef.current = charCache;
+
+  const beginMatching = useCallback(() => {
+    setMatchingCount(n => n + 1);
+  }, []);
+  const endMatching = useCallback(() => {
+    setMatchingCount(n => Math.max(0, n - 1));
+  }, []);
 
   const persistOtherMeta = useCallback(async (next: OtherBookMeta[]) => {
     setOtherMeta(next);
@@ -340,6 +350,7 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
       }
 
       const rejectedPages = existing?.rejectedPages ?? [];
+      beginMatching();
       const job = (async () => {
         try {
           const hit = await lookupCharacterInArmyGuides(
@@ -368,13 +379,21 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
           return null;
         } finally {
           delete inflight.current[trimmed];
+          endMatching();
         }
       })();
 
       inflight.current[trimmed] = job;
       return job;
     },
-    [charCache, imported, otherMeta, persistCharCache],
+    [
+      beginMatching,
+      charCache,
+      endMatching,
+      imported,
+      otherMeta,
+      persistCharCache,
+    ],
   );
 
   const rejectCharacterBookMatch = useCallback(
@@ -395,29 +414,40 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
         rejectedPages.push({bookId, page});
       }
 
-      const hit = await lookupCharacterInArmyGuides(
-        trimmed,
-        imported,
-        otherMeta,
-        rejectedPages,
-      );
-      const ref: CharacterBookRef | null = hit
-        ? {
-            bookId: hit.bookId,
-            page: hit.page,
-            format: hit.format,
-            score: hit.score,
-          }
-        : null;
-      const fp = armyGuidesFingerprint(imported);
-      const next = {
-        ...charCacheRef.current,
-        [trimmed]: {hit: ref, rejectedPages},
-      };
-      await persistCharCache(next, fp);
-      return ref;
+      beginMatching();
+      try {
+        const hit = await lookupCharacterInArmyGuides(
+          trimmed,
+          imported,
+          otherMeta,
+          rejectedPages,
+        );
+        const ref: CharacterBookRef | null = hit
+          ? {
+              bookId: hit.bookId,
+              page: hit.page,
+              format: hit.format,
+              score: hit.score,
+            }
+          : null;
+        const fp = armyGuidesFingerprint(imported);
+        const next = {
+          ...charCacheRef.current,
+          [trimmed]: {hit: ref, rejectedPages},
+        };
+        await persistCharCache(next, fp);
+        return ref;
+      } finally {
+        endMatching();
+      }
     },
-    [imported, otherMeta, persistCharCache],
+    [
+      beginMatching,
+      endMatching,
+      imported,
+      otherMeta,
+      persistCharCache,
+    ],
   );
 
   // Native PDF viewer → JS reject confirmation
@@ -507,6 +537,8 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
     [charCache, ensureCharacterBookLookup, imported, otherBooks],
   );
 
+  const isMatchingProfiles = matchingCount > 0;
+
   const value = useMemo(
     () => ({
       officialCatalog: OFFICIAL_CATALOG,
@@ -523,6 +555,7 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
       rejectCharacterBookMatch,
       openCharacterBook,
       isBookImported,
+      isMatchingProfiles,
       epubViewer,
       closeEpubViewer,
     }),
@@ -540,6 +573,7 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
       rejectCharacterBookMatch,
       openCharacterBook,
       isBookImported,
+      isMatchingProfiles,
       epubViewer,
       closeEpubViewer,
     ],

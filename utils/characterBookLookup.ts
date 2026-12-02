@@ -12,15 +12,7 @@ export const ARMY_GUIDE_IDS = [
   'armies-middle-earth',
 ] as const;
 
-/**
- * Huge OCR PDFs — never run on-device PdfBox text extract (OOM ~200MB heap).
- * No curated page map for these yet; skip extract until one exists.
- */
-export const PDF_STATIC_INDEX_ONLY_IDS = new Set<string>([
-  'armies-middle-earth',
-]);
-
-/** Score for manually curated profile maps (beats live text scoring). */
+/** Score for manually curated LoTR PDF profile maps (beats live text scoring). */
 export const CURATED_PROFILE_SCORE = 500;
 
 /** Manual LoTR PDF profile-card map (printed page = PDF page). */
@@ -29,6 +21,21 @@ type LotrPdfProfilePages = {
 };
 
 const LOTR_PDF_PROFILE_PAGES = lotrPdfProfilePagesJson as LotrPdfProfilePages;
+
+/**
+ * Serialize book lookups / PDF extracts so only one heavy job runs at a time
+ * (avoids stacking PdfBox loads for ME-sized scans).
+ */
+let lookupQueue: Promise<unknown> = Promise.resolve();
+
+function enqueueLookup<T>(job: () => Promise<T>): Promise<T> {
+  const run = lookupQueue.then(job, job);
+  lookupQueue = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
 
 export function formatFromPath(path: string): 'epub' | 'pdf' | null {
   const lower = path.toLowerCase();
@@ -253,16 +260,19 @@ export function scoreProfilePage(text: string, displayName: string): number {
     );
 
     // "NAME …… N POINTS" header — strongest signal.
-    // Use [\s\S] so OCR line-breaks / leader dots still match.
+    // Only whitespace / leader dots between the name and the cost — NOT
+    // arbitrary prose. EPUB flavor like "filth of Saruman. Beechbone … 150
+    // points" used to false-hit via [\s\S]{0,80}.
     // Base-only variants of ", Epithet" names must not claim strong header:
     // "Bilbo Baggins …… 45 POINTS" on the Ageing sheet is the wrong form.
     // Witch-King style sheets print "points cost varies" instead of a number.
+    const leaders = '[\\s.\\u2026·]*';
     const headerRe = new RegExp(
-      `${escapeRe(variant).replace(/ /g, '\\s+')}[\\s\\S]{0,80}?\\d+\\s*points`,
+      `${escapeRe(variant).replace(/ /g, '\\s+')}${leaders}\\d+\\s*points`,
       'i',
     );
     const variesHeaderRe = new RegExp(
-      `${escapeRe(variant).replace(/ /g, '\\s+')}[\\s\\S]{0,80}?points\\s+cost\\s+varies`,
+      `${escapeRe(variant).replace(/ /g, '\\s+')}${leaders}points\\s+cost\\s+varies`,
       'i',
     );
     if (!isBaseOnlyVariant && !isParenAliasOnly && headerRe.test(nt)) {
@@ -378,11 +388,24 @@ export function scoreProfilePage(text: string, displayName: string): number {
   return best;
 }
 
-/** In-memory page text cache keyed by bookId+path (cleared when path changes). */
-const PAGE_TEXT_CACHE: Record<
-  string,
-  {format: 'epub' | 'pdf'; pages: string[]}
-> = {};
+type MemoryBookPages = {
+  kind: 'memory';
+  format: 'epub' | 'pdf';
+  pages: string[];
+};
+
+/** Large PDFs: page text stays on disk; score one page at a time. */
+type DiskBookPages = {
+  kind: 'disk';
+  format: 'pdf';
+  bookId: string;
+  pageCount: number;
+};
+
+type BookPages = MemoryBookPages | DiskBookPages;
+
+/** In-memory / disk-handle cache keyed by bookId+path. */
+const PAGE_TEXT_CACHE: Record<string, BookPages> = {};
 
 export function clearBookPageTextCache(bookId?: string) {
   if (!bookId) {
@@ -398,10 +421,21 @@ export function clearBookPageTextCache(bookId?: string) {
   }
 }
 
+async function pageTextAt(source: BookPages, index0: number): Promise<string> {
+  if (source.kind === 'memory') {
+    return source.pages[index0] ?? '';
+  }
+  return bookDocuments.readPdfCachedPage(source.bookId, index0 + 1);
+}
+
+function pageCountOf(source: BookPages): number {
+  return source.kind === 'memory' ? source.pages.length : source.pageCount;
+}
+
 async function pagesForBook(
   bookId: string,
   path: string,
-): Promise<{format: 'epub' | 'pdf'; pages: string[]} | null> {
+): Promise<BookPages | null> {
   const format = formatFromPath(path);
   if (!format) {
     return null;
@@ -410,7 +444,7 @@ async function pagesForBook(
   if (PAGE_TEXT_CACHE[cacheKey]) {
     return PAGE_TEXT_CACHE[cacheKey];
   }
-  let loaded: {format: 'epub' | 'pdf'; pages: string[]} | null = null;
+  let loaded: BookPages | null = null;
   if (format === 'epub') {
     const {spine} = await bookDocuments.unpackEpub(bookId);
     const pages: string[] = [];
@@ -421,21 +455,16 @@ async function pagesForBook(
         pages.push('');
       }
     }
-    loaded = {format, pages};
+    loaded = {kind: 'memory', format, pages};
   } else {
-    const leaf = (path.split('/').pop() ?? '').toLowerCase();
-    const looksLikeMeScan =
-      PDF_STATIC_INDEX_ONLY_IDS.has(bookId) ||
-      leaf.includes('middle-earth') ||
-      leaf.includes('middle_earth') ||
-      leaf.includes('middleearth');
-    if (looksLikeMeScan) {
-      // Guard: never load the ~230MB OCR PDF into PdfBox.
-      loaded = {format, pages: []};
-    } else {
-      const pages = await bookDocuments.extractPdfPageTexts(bookId);
-      loaded = {format, pages: pages ?? []};
-    }
+    // Always disk-backed for PDFs — avoids shipping full OCR text over the bridge.
+    const pageCount = await bookDocuments.preparePdfTextCache(bookId);
+    loaded = {
+      kind: 'disk',
+      format: 'pdf',
+      bookId,
+      pageCount: pageCount ?? 0,
+    };
   }
   if (loaded) {
     PAGE_TEXT_CACHE[cacheKey] = loaded;
@@ -493,6 +522,7 @@ export function bestPageInBook(
     competitors?: string[];
   },
 ): PageHit | null {
+  // Sync path used by unit tests (in-memory page arrays).
   const excluded = new Set(opts?.excludedPages ?? []);
   const competitors = opts?.competitors ?? catalogCompetitorNames();
   const candidates: PageHit[] = [];
@@ -504,9 +534,6 @@ export function bestPageInBook(
     const text = pages[i] ?? '';
     let score = scoreProfilePage(text, displayName);
     let ownershipText = text;
-    // Fixed-layout sheets often split shared stats (page N) from named form
-    // rules (page N+1), e.g. Nazgûl of Dol Guldur → Witch King. Only rescue
-    // near-misses so we don't glue the next hero's full sheet onto this page.
     if (score < MIN_PROFILE_SCORE && score >= MIN_PROFILE_SCORE - 40) {
       const withNext =
         i + 1 < pages.length ? `${text}\n${pages[i + 1] ?? ''}` : text;
@@ -516,6 +543,61 @@ export function bestPageInBook(
           score = combined;
           ownershipText = withNext;
         }
+      }
+    }
+    if (score < MIN_PROFILE_SCORE) {
+      continue;
+    }
+    candidates.push({page, score, text: ownershipText});
+  }
+  candidates.sort((a, b) => b.score - a.score || a.page - b.page);
+
+  for (const hit of candidates) {
+    const {owned} = pageOwnedByCharacter(hit.text, displayName, competitors);
+    if (owned) {
+      return hit;
+    }
+  }
+  return null;
+}
+
+/**
+ * Like [bestPageInBook] but can stream page text from disk (large PDFs).
+ * Does not keep the whole book in JS heap.
+ */
+async function bestPageInBookSource(
+  source: BookPages,
+  displayName: string,
+  opts?: {
+    excludedPages?: number[];
+    competitors?: string[];
+  },
+): Promise<PageHit | null> {
+  if (source.kind === 'memory') {
+    return bestPageInBook(source.pages, displayName, opts);
+  }
+
+  const excluded = new Set(opts?.excludedPages ?? []);
+  const competitors = opts?.competitors ?? catalogCompetitorNames();
+  const candidates: PageHit[] = [];
+  const n = pageCountOf(source);
+
+  for (let i = 0; i < n; i++) {
+    const page = i + 1;
+    if (excluded.has(page)) {
+      continue;
+    }
+    const text = await pageTextAt(source, i);
+    let score = scoreProfilePage(text, displayName);
+    let ownershipText = text;
+    // Near-miss: peek next page without retaining both long-term.
+    if (score < MIN_PROFILE_SCORE && score >= MIN_PROFILE_SCORE - 40 && i + 1 < n) {
+      const next = await pageTextAt(source, i + 1);
+      const withNext = `${text}\n${next}`;
+      const combined = scoreProfilePage(withNext, displayName);
+      if (combined >= MIN_PROFILE_SCORE) {
+        score = combined;
+        ownershipText = withNext;
       }
     }
     if (score < MIN_PROFILE_SCORE) {
@@ -580,7 +662,7 @@ export type ImportedBookHint = {
   title?: string;
 };
 
-/** Sync hit from curated page maps when that guide is imported. */
+/** Sync hit from curated LoTR PDF map when that guide is imported as PDF. */
 export function lookupInStaticIndex(
   displayName: string,
   imported: Record<string, string>,
@@ -589,12 +671,7 @@ export function lookupInStaticIndex(
   return lookupLotrPdfCurated(displayName, imported);
 }
 
-/**
- * Look up a character across imported army guides.
- * Prefers higher profile scores; ties break by ARMY_GUIDE_IDS order.
- * Curated LoTR PDF map is consulted first when that PDF is imported.
- */
-export async function lookupCharacterInArmyGuides(
+async function lookupCharacterInArmyGuidesUnqueued(
   displayName: string,
   imported: Record<string, string>,
   hints: ImportedBookHint[] = [],
@@ -615,32 +692,20 @@ export async function lookupCharacterInArmyGuides(
     if (!path) {
       continue;
     }
-    const format = formatFromPath(path);
-    const leaf = (path.split('/').pop() ?? '').toLowerCase();
-    // Never PdfBox-extract the Middle-earth OCR scan (OOM on import+lookup).
-    if (
-      format === 'pdf' &&
-      (PDF_STATIC_INDEX_ONLY_IDS.has(bookId) ||
-        leaf.includes('middle-earth') ||
-        leaf.includes('middle_earth') ||
-        leaf.includes('middleearth'))
-    ) {
-      continue;
-    }
-    let loaded: {format: 'epub' | 'pdf'; pages: string[]} | null = null;
+    let loaded: BookPages | null = null;
     try {
       loaded = await pagesForBook(bookId, path);
     } catch (e) {
       console.warn(`Book lookup failed for ${bookId}`, e);
       continue;
     }
-    if (!loaded?.pages.length) {
+    if (!loaded || pageCountOf(loaded) === 0) {
       continue;
     }
     const excludedPages = excluded
       .filter(e => e.bookId === bookId)
       .map(e => e.page);
-    const hit = bestPageInBook(loaded.pages, displayName, {
+    const hit = await bestPageInBookSource(loaded, displayName, {
       excludedPages,
       competitors,
     });
@@ -658,4 +723,25 @@ export async function lookupCharacterInArmyGuides(
   }
 
   return winner;
+}
+
+/**
+ * Look up a character across imported army guides.
+ * Prefers higher profile scores; ties break by ARMY_GUIDE_IDS order.
+ * Queued singleton — one lookup (and its PdfBox extract) at a time.
+ */
+export function lookupCharacterInArmyGuides(
+  displayName: string,
+  imported: Record<string, string>,
+  hints: ImportedBookHint[] = [],
+  excluded: ExcludedBookPage[] = [],
+): Promise<CharacterBookLocation | null> {
+  return enqueueLookup(() =>
+    lookupCharacterInArmyGuidesUnqueued(
+      displayName,
+      imported,
+      hints,
+      excluded,
+    ),
+  );
 }

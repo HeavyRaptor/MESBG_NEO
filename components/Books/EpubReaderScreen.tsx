@@ -175,27 +175,35 @@ export const EpubReaderScreen: React.FC<{
     request.characterName,
   ]);
 
+  const chromeBg = theme.colors.background;
+  const chromeFg = theme.colors.onSurface;
+  const chromeBorder = theme.colors.outlineVariant;
+
   return (
-    <View style={styles.wrap}>
-      <SafeAreaView edges={['top', 'bottom']} style={styles.safe}>
-        <View style={[styles.bar, {borderColor: theme.colors.outline}]}>
-          <Text
-            style={[styles.title, {color: theme.colors.onSurface}]}
-            numberOfLines={1}>
+    <View style={[styles.wrap, {backgroundColor: chromeBg}]}>
+      <SafeAreaView
+        edges={['top', 'bottom']}
+        style={[styles.safe, {backgroundColor: chromeBg}]}>
+        <View
+          style={[
+            styles.bar,
+            {borderColor: chromeBorder, backgroundColor: chromeBg},
+          ]}>
+          <Text style={[styles.title, {color: chromeFg}]} numberOfLines={1}>
             {request.title} · {page}/{total}
           </Text>
           {canReject ? (
             <Pressable
               onPress={onRejectPress}
               style={({pressed}) => [
+                styles.chromeBtn,
                 styles.rejectBtn,
                 {
-                  borderColor: theme.colors.outline,
+                  borderColor: chromeFg,
                   opacity: pressed ? 0.7 : 1,
                 },
               ]}>
-              <Text
-                style={[styles.rejectLabel, {color: theme.colors.onSurface}]}>
+              <Text style={[styles.chromeBtnLabel, {color: chromeFg}]}>
                 {rejectArmed ? 'Sure?' : 'Reject'}
               </Text>
             </Pressable>
@@ -203,10 +211,13 @@ export const EpubReaderScreen: React.FC<{
           <Pressable
             onPress={handleClose}
             style={({pressed}) => [
+              styles.chromeBtn,
               styles.closeBtn,
               {borderColor: NOTHING_RED, opacity: pressed ? 0.7 : 1},
             ]}>
-            <Text style={[styles.closeLabel, {color: NOTHING_RED}]}>CLOSE</Text>
+            <Text style={[styles.chromeBtnLabel, {color: NOTHING_RED}]}>
+              CLOSE
+            </Text>
           </Pressable>
         </View>
 
@@ -243,13 +254,15 @@ export const EpubReaderScreen: React.FC<{
               }}
             />
           ) : (
-            <Text style={{padding: 16, color: theme.colors.onSurface}}>
-              Missing page
-            </Text>
+            <Text style={{padding: 16, color: chromeFg}}>Missing page</Text>
           )}
         </View>
 
-        <View style={[styles.nav, {borderColor: theme.colors.outline}]}>
+        <View
+          style={[
+            styles.nav,
+            {borderColor: chromeBorder, backgroundColor: chromeBg},
+          ]}>
           <Pressable
             onPress={() => go(-1)}
             disabled={page <= 1}
@@ -257,9 +270,7 @@ export const EpubReaderScreen: React.FC<{
               styles.navBtn,
               {opacity: page <= 1 ? 0.35 : pressed ? 0.7 : 1},
             ]}>
-            <Text style={[styles.navLabel, {color: theme.colors.onSurface}]}>
-              PREV
-            </Text>
+            <Text style={[styles.navLabel, {color: chromeFg}]}>PREV</Text>
           </Pressable>
           <Pressable
             onPress={() => go(1)}
@@ -268,9 +279,7 @@ export const EpubReaderScreen: React.FC<{
               styles.navBtn,
               {opacity: page >= total ? 0.35 : pressed ? 0.7 : 1},
             ]}>
-            <Text style={[styles.navLabel, {color: theme.colors.onSurface}]}>
-              NEXT
-            </Text>
+            <Text style={[styles.navLabel, {color: chromeFg}]}>NEXT</Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -282,7 +291,6 @@ const styles = StyleSheet.create({
   wrap: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 40,
-    backgroundColor: '#FFFFFF',
   },
   safe: {flex: 1},
   bar: {
@@ -291,7 +299,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     gap: 8,
   },
   title: {
@@ -301,34 +309,31 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     marginRight: 4,
   },
-  /** Fixed box sized for "Sure?" so border doesn't jump. */
-  rejectBtn: {
+  chromeBtn: {
     borderWidth: 1,
-    width: 72,
     height: 32,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 12,
   },
-  rejectLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.5,
+  /** Fixed width so Reject → Sure? does not resize the bar. */
+  rejectBtn: {
+    width: 72,
+    paddingHorizontal: 0,
   },
   closeBtn: {
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    minWidth: 72,
   },
-  closeLabel: {
+  chromeBtnLabel: {
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 1,
   },
-  reader: {flex: 1},
+  reader: {flex: 1, backgroundColor: '#FFFFFF'},
   webview: {flex: 1, backgroundColor: '#FFFFFF'},
   nav: {
     flexDirection: 'row',
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   navBtn: {
     flex: 1,

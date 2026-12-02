@@ -1,0 +1,87 @@
+ 
+ 
+ 
+	 
+		 
+		 
+		 Page 25 
+		 
+		 
+	 
+	 
+		 
+			 
+		 
+		 
+			 
+				  Base   size  
+				  60mm  
+			 
+		 
+		 
+			 
+				  Race  
+				  Ent  
+			 
+		 
+		 
+			 
+				  Faction  
+				  Fangorn  
+			 
+		 
+		 
+			 
+				  Unit   Type  
+				  Hero,   Infantry,   Monster,   Unique  
+			 
+		 
+		 
+			 
+				  3  
+			 
+		 
+		 
+			 
+				  1  
+			 
+		 
+		 
+			 
+				  0  
+			 
+		 
+		 
+			 
+				  &#9;  Mv&#9;  Fv&#9;  Sv&#9;  S&#9;  D&#9;  A&#9;  W&#9;  C&#9;  I  
+				  &#9;  6&quot;&#9;  8&#9;  4+&#9;  8&#9;  8&#9;  3&#9;  4&#9;  4+&#9;  5+  
+			 
+		 
+		 
+			 
+				  A   huge   Ent   of   Fangorn   even   by   their   standards,   Beechbone   marches   to   war   alongside   his   kind   as   they   seek   to   rid   Isengard   of   the   filth   of   Saruman.   Beechbone   is   not   one   to   show   mercy   having   seen   the   destruction   left   by   Saruman’s   relentless   desire   for   industry,   and   will   smash   aside   Orcs   and   Wild   Men   alike   as   he   enacts   his   vengeance   upon   the   armies   of   Isengard.   Yet   such   wrath   is   not   without   risk,   and   Beechbone   finds   himself   set   alight   by   the   fire   lit   by   Saruman’s   forces.  
+			 
+		 
+		 
+			 
+				  Beechbone     ..........................................................................................  150   points  
+			 
+		 
+		 
+			 
+				  Wargear  
+				  Roots   and   branches   (hand   weapon).  
+				  Heroic   Actions  
+				  Heroic   Challenge  
+				  Heroic   Strength  
+				  Special   Rules  
+				  Dominant   (3),   Fearless,   Large   Target,   Terror,  Throw   Stones   (range   18&quot;,   Strength   10),   Woodland   Creature  
+				  Bludgeon        Brutal   Power   Attack      –   Strong,   powerful   beings,   Ents   will   often   pick   up   their   foes   and   use   them   to   clobber   others   who   seek   to   bring   fire   to   the   forest.  
+				  Before   models   Back   Away,   select   one   enemy   model   involved   in   the   Combat   to   be   picked   up   by   the   Ent     and   be   the   Bludgeon.   If   this   is   a   Cavalry     model   then   it   is   the   rider   that   is   picked   up   and   the   Mount     becomes   a   Separated   Mount.   The   chosen   model   cannot   be   a   Monster  ,   Chariot     or   War   Beast  .  
+				  Choose   another   model   involved   in   the   Combat.   Both   the   chosen   model   and   the   Bludgeon   suffer   one   Strength   8   hit.   If   the   chosen   model   is   slain,   choose   a   different   model   involved   in   the   Combat   and   repeat   the   process.   Keep   doing   this   until   either   the   Ent     fails   to   slay   a   chosen   model,   or   no   more   models   can   be   chosen.   The   process   carries   on   even   if   the   Bludgeon   is   slain;   the   Ent     keeps   using   their   body   as   a   weapon.   If   the   Bludgeon   survives,   they   will   be   placed   back   where   they   were   in   the   Combat   and   be   knocked   Prone.   Once   this   Brutal   Power   Attack   is   resolved,   enemy   models   Back   Away   as   normal.  
+				  Deep-rooted   Hatred        Active      –   The   sight   of   his   fellow   Ents   being   cut   down   by   the   servants   of   the   White   Hand   has   caused   Beechbone   to   show   no   mercy   to   Orc-kind.  
+				  Beechbone   must   re-roll   all   failed   To   Wound   Rolls   when   making   Strikes   against   any   Orc  ,   Uruk-hai  ,   Goblin     or   Isengard     models.   In   addition,   when   Beechbone   Moves   he   must   always   Charge   an   Orc  ,   Uruk-hai  ,   Goblin     or   Isengard     model   if   possible.  
+			 
+		 
+	 
+ 

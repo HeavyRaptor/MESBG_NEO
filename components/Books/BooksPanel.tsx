@@ -199,14 +199,10 @@ export const BooksPanel: React.FC<{onClose: () => void}> = ({onClose}) => {
 
   return (
     <View
-      style={[
-        styles.panel,
-        {
-          backgroundColor: theme.colors.surface,
-          borderColor: theme.colors.outline,
-        },
-      ]}>
-      <SafeAreaView edges={['top', 'bottom']} style={styles.safe}>
+      style={[styles.panel, {backgroundColor: theme.colors.surface}]}>
+      <SafeAreaView
+        edges={['top', 'bottom']}
+        style={[styles.safe, {backgroundColor: theme.colors.surface}]}>
         <View style={styles.header}>
           <Text style={[styles.title, {color: theme.colors.onSurface}]}>
             BOOKS
@@ -289,7 +285,6 @@ const styles = StyleSheet.create({
   panel: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 20,
-    borderTopWidth: 1,
   },
   safe: {
     flex: 1,

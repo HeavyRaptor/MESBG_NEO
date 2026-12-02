@@ -82,6 +82,9 @@ yarn-error.log
 # Built artifacts (published via GitHub Releases)
 releases/
 
+# Local build / adb / emulator scratch (never commit)
+.tmp/
+
 # Local rulebook scans — do not commit
 assets/pdf/
 assets/epub/

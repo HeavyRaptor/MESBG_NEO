@@ -393,71 +393,130 @@ class BookDocumentsModule(private val reactContext: ReactApplicationContext) :
   }
 
   /**
-   * Extract per-page plain text from an imported PDF (1-based pages as array
-   * index 0 = page 1). Cached under books/{id}-pdf-text/ after first run.
+   * Ensure per-page plain text is cached under books/{id}-pdf-text/.
+   * Returns page count only — never ships full OCR text over the bridge
+   * (that OOMs the ~192MB phone heap for Armies of Middle-earth).
+   *
+   * Singleton-locked; large PDFs use PdfBox temp-file memory.
+   */
+  @ReactMethod
+  fun preparePdfTextCache(bookId: String, promise: Promise) {
+    Thread {
+          try {
+            val pageCount =
+                synchronized(pdfExtractLock) { preparePdfTextCacheLocked(bookId) }
+            promise.resolve(pageCount)
+          } catch (e: OutOfMemoryError) {
+            System.gc()
+            promise.reject("E_PDF_OOM", "PDF text extract ran out of memory", e)
+          } catch (e: Exception) {
+            val code =
+                when (e.message?.substringBefore(':')) {
+                  "E_MISSING" -> "E_MISSING"
+                  "E_PDF_TOO_LARGE" -> "E_PDF_TOO_LARGE"
+                  else -> "E_PDF_TEXT"
+                }
+            promise.reject(code, e.message, e)
+          }
+        }
+        .start()
+  }
+
+  /** Read one cached page (1-based). Empty string if missing. */
+  @ReactMethod
+  fun readPdfCachedPage(bookId: String, page: Int, promise: Promise) {
+    try {
+      val file = File(booksDir(), "$bookId-pdf-text/%04d.txt".format(page))
+      if (!file.exists()) {
+        promise.resolve("")
+        return
+      }
+      promise.resolve(file.readText())
+    } catch (e: Exception) {
+      promise.reject("E_READ", e.message, e)
+    }
+  }
+
+  /**
+   * Small PDFs only: return all page texts (legacy). Large files reject — use
+   * [preparePdfTextCache] + [readPdfCachedPage] instead.
    */
   @ReactMethod
   fun extractPdfPageTexts(bookId: String, promise: Promise) {
-    try {
-      // Hard block: this scan OOMs the 192MB app heap if loaded into PdfBox.
-      if (bookId == "armies-middle-earth") {
-        promise.reject(
-            "E_PDF_TOO_LARGE",
-            "Use bundled profilePageIndex for Armies of Middle-earth",
-        )
-        return
-      }
-      val pdf = File(booksDir(), "$bookId.pdf")
-      if (!pdf.exists()) {
-        promise.reject("E_MISSING", "PDF not imported")
-        return
-      }
-      // Refuse pathological sizes even for other PDFs.
-      if (pdf.length() > 80L * 1024L * 1024L) {
-        promise.reject(
-            "E_PDF_TOO_LARGE",
-            "PDF too large for on-device text extract (${pdf.length()} bytes)",
-        )
-        return
-      }
-      val cacheDir = File(booksDir(), "$bookId-pdf-text")
-      val marker = File(cacheDir, ".done")
-      val pagesOut = Arguments.createArray()
-      if (marker.exists() && cacheDir.isDirectory) {
-        val files =
-            cacheDir
-                .listFiles { f -> f.isFile && f.name.endsWith(".txt") }
-                ?.sortedBy { it.nameWithoutExtension.toIntOrNull() ?: 0 }
-                ?: emptyList()
-        if (files.isNotEmpty()) {
-          for (f in files) {
-            pagesOut.pushString(f.readText())
+    Thread {
+          try {
+            val pdf = File(booksDir(), "$bookId.pdf")
+            if (!pdf.exists()) {
+              promise.reject("E_MISSING", "PDF not imported")
+              return@Thread
+            }
+            if (pdf.length() > 40L * 1024L * 1024L) {
+              promise.reject(
+                  "E_PDF_TOO_LARGE",
+                  "PDF too large for bulk extract; use preparePdfTextCache",
+              )
+              return@Thread
+            }
+            val pageCount =
+                synchronized(pdfExtractLock) { preparePdfTextCacheLocked(bookId) }
+            val pagesOut = Arguments.createArray()
+            val cacheDir = File(booksDir(), "$bookId-pdf-text")
+            for (i in 1..pageCount) {
+              val f = File(cacheDir, "%04d.txt".format(i))
+              pagesOut.pushString(if (f.exists()) f.readText() else "")
+            }
+            promise.resolve(pagesOut)
+          } catch (e: OutOfMemoryError) {
+            System.gc()
+            promise.reject("E_PDF_OOM", "PDF text extract ran out of memory", e)
+          } catch (e: Exception) {
+            promise.reject("E_PDF_TEXT", e.message, e)
           }
-          promise.resolve(pagesOut)
-          return
         }
-      }
-      deleteRecursively(cacheDir)
-      cacheDir.mkdirs()
-      com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(reactContext)
-      com.tom_roush.pdfbox.pdmodel.PDDocument.load(pdf).use { doc ->
-        val stripper = com.tom_roush.pdfbox.text.PDFTextStripper()
-        for (i in 1..doc.numberOfPages) {
-          stripper.startPage = i
-          stripper.endPage = i
-          val text = stripper.getText(doc) ?: ""
-          File(cacheDir, "%04d.txt".format(i)).writeText(text)
-          pagesOut.pushString(text)
-        }
-      }
-      marker.writeText("1")
-      promise.resolve(pagesOut)
-    } catch (e: OutOfMemoryError) {
-      System.gc()
-      promise.reject("E_PDF_OOM", "PDF text extract ran out of memory", e)
-    } catch (e: Exception) {
-      promise.reject("E_PDF_TEXT", e.message, e)
+        .start()
+  }
+
+  private fun preparePdfTextCacheLocked(bookId: String): Int {
+    val pdf = File(booksDir(), "$bookId.pdf")
+    if (!pdf.exists()) {
+      throw IllegalStateException("E_MISSING: PDF not imported")
     }
+    if (pdf.length() > 300L * 1024L * 1024L) {
+      throw IllegalStateException(
+          "E_PDF_TOO_LARGE: PDF too large for on-device text extract (${pdf.length()} bytes)",
+      )
+    }
+    val cacheDir = File(booksDir(), "$bookId-pdf-text")
+    val marker = File(cacheDir, ".done")
+    if (marker.exists() && cacheDir.isDirectory) {
+      val count =
+          cacheDir.listFiles { f -> f.isFile && f.name.endsWith(".txt") }?.size
+              ?: 0
+      if (count > 0) {
+        return count
+      }
+    }
+    deleteRecursively(cacheDir)
+    cacheDir.mkdirs()
+    com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(reactContext)
+    val mem =
+        com.tom_roush.pdfbox.io.MemoryUsageSetting.setupTempFileOnly().setTempDir(
+            reactContext.cacheDir,
+        )
+    var pageCount = 0
+    com.tom_roush.pdfbox.pdmodel.PDDocument.load(pdf, mem).use { doc ->
+      pageCount = doc.numberOfPages
+      val stripper = com.tom_roush.pdfbox.text.PDFTextStripper()
+      for (i in 1..pageCount) {
+        stripper.startPage = i
+        stripper.endPage = i
+        val text = stripper.getText(doc) ?: ""
+        File(cacheDir, "%04d.txt".format(i)).writeText(text)
+      }
+    }
+    marker.writeText(pageCount.toString())
+    System.gc()
+    return pageCount
   }
 
   private fun unpackedDir(bookId: String): File = File(booksDir(), "$bookId-unpacked")
@@ -490,5 +549,8 @@ class BookDocumentsModule(private val reactContext: ReactApplicationContext) :
   companion object {
     const val NAME = "BookDocuments"
     private const val REQUEST_PICK_PDF = 9911
+
+    /** One PdfBox extract at a time across the process. */
+    private val pdfExtractLock = Any()
   }
 }

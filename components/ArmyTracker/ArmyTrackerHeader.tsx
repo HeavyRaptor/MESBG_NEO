@@ -3,7 +3,9 @@ import {Pressable, StyleSheet, View} from 'react-native';
 import {Text, TextInput, useTheme} from 'react-native-paper';
 import {NOTHING_RED} from '../../constants/nothingTheme';
 import {useArmy} from '../../context/ArmyContext';
+import {useBooks} from '../../context/BookContext';
 import {useContentLayout} from '../../hooks/useContentLayout';
+import {NothingSpinner} from '../ui/NothingSpinner';
 
 export const ArmyTrackerHeader: React.FC = () => {
   const {
@@ -15,6 +17,7 @@ export const ArmyTrackerHeader: React.FC = () => {
     updateArmySize,
     recordUnitLoss,
   } = useArmy();
+  const {isMatchingProfiles} = useBooks();
   const theme = useTheme();
   const {isTablet} = useContentLayout();
   const [showSizeInput, setShowSizeInput] = useState(false);
@@ -206,11 +209,14 @@ export const ArmyTrackerHeader: React.FC = () => {
               UNITS LOST
             </Text>
           </View>
-          <ChipButton
-            label={showSizeInput ? 'DONE' : 'EDIT'}
-            onPress={() => setShowSizeInput(!showSizeInput)}
-            accent
-          />
+          <View style={styles.phoneEditCluster}>
+            {isMatchingProfiles ? <NothingSpinner accent /> : null}
+            <ChipButton
+              label={showSizeInput ? 'DONE' : 'EDIT'}
+              onPress={() => setShowSizeInput(!showSizeInput)}
+              accent
+            />
+          </View>
         </View>
 
         <SizeEditor />
@@ -264,6 +270,7 @@ export const ArmyTrackerHeader: React.FC = () => {
         <View style={styles.flexSpace} />
 
         <View style={styles.actions}>
+          {isMatchingProfiles ? <NothingSpinner accent /> : null}
           <ChipButton
             label="−"
             onPress={() => recordUnitLoss(faction, -1)}
@@ -403,6 +410,11 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     fontWeight: '600',
     marginLeft: 4,
+  },
+  phoneEditCluster: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
 
   // Tablet — dense strip (one shared 32px band; label beside value)

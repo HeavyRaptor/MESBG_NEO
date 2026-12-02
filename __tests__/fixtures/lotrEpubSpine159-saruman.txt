@@ -1,0 +1,103 @@
+ 
+ 
+ 
+	 
+		 
+		 
+		 Page 159 
+		 
+		 
+	 
+	 
+		 
+			 
+		 
+		 
+			 
+		 
+		 
+			 
+		 
+		 
+			 
+				  Base   size  
+				  25mm  
+			 
+		 
+		 
+			 
+				  Race  
+				  Wizard  
+			 
+		 
+		 
+			 
+				  Faction  
+				  Isengard  
+			 
+		 
+		 
+			 
+				  Unit   Type  
+				  Hero,   Infantry,   Unique  
+			 
+		 
+		 
+			 
+				  3  
+			 
+		 
+		 
+			 
+				  6  
+			 
+		 
+		 
+			 
+				  3  
+			 
+		 
+		 
+			 
+				  &#9;  Mv&#9;  Fv&#9;  Sv&#9;  S&#9;  D&#9;  A&#9;  W&#9;  C&#9;  I  
+				  &#9;  6&quot;&#9;  5&#9;  4+&#9;  4&#9;  5&#9;  1&#9;  3&#9;  3+&#9;  3+  
+			 
+		 
+		 
+			 
+				  Once   the   head   of   the   Council   of   the   Wise,   Saruman   the   White   allowed   himself   to   be   corrupted   by   the   persuasive   powers   of   the   Dark   Lord   as   he   gazed   deep   into   the   Palantír   in   search   of   wisdom   and   knowledge.   In   doing   so,   Saruman   became   a   twisted   form   of   his   previous   self;   no   longer   a   wise   and   noble   Istari   but   instead   a   tyrannical   and   cruel   being   who   would   use   his   mastery   of   magic   to   bend   others   to   his   will.   What   Saruman   hoped   to   gain   through   his   betrayal   of   the   free   peoples   is   unknown   but   he   nonetheless   turned   his   sorcerous   powers   against   the   likes   of   Gandalf,   demanded   the   forest   of   Fangorn   be   ripped   down   and   sentenced   thousands   of   Rohirrim   to   die   by   fire   and   sword   as   his   Uruk-hai   rampaged   across   their   lands.  
+			 
+		 
+		 
+			 
+				  Saruman     ......................................  170   points  
+			 
+		 
+		 
+			 
+				  Wargear  
+				  Staff   of   Power   and   Palantír.  
+				  Palantír        Active      –   Once   per   game,   during   the   Priority   Phase   but   before   the   roll   for   Priority,   Saruman   can   use   the   Palantír   to   automatically   win   the   roll   to   choose   who   has   Priority   for   that   turn.   If   both   sides   have   a   special   rule   allowing   them   to   do   this   and   both   wish   to   use   it   in   the   same   turn,   players  roll   off   as   normal   and   both   special   rules   count   as   being   used.  
+				  Heroic   Actions  
+				  Heroic   Channelling  
+				  Heroic   Defence  
+				  Options  
+				  Horse     .......................................................................................................  20   points  
+				  Special   Rules  
+				  Voice   of   Curunír      Active      –   Saruman’s   voice   is   perhaps   his   greatest   power,   with   him   able   to   be   heard   over   great   distances.  
+				  The   range   of   Saruman’s   Stand   Fast   is   12&quot;   rather   than   6&quot;.   Additionally,   friendly   Hero     models   can   benefit   from   Saruman’s   Stand   Fast.  
+				  Saruman’s   Deceit        Passive      –   With   poisoned   words,   Saruman   weaves   a   web   of   lies   to   weaken   the   minds   of   his   enemies.  
+				  At   the   beginning   of   the   game,   after   both   sides   have   deployed,   Saruman   may   choose   a   single   enemy   Hero  .   The   chosen   Hero     suffers   a   -1   penalty   to   any   Resist   Tests   they   take   when   targeted   by   a   Magical   Power   Cast   by   Saruman;   though   a   natural   6   will   still   count   as   a   6.  
+				  &#9;  Magical   Powers&#9;  Range&#9;  Casting   Value  
+				  &#9;  Compel&#9;  18&quot;&#9;  3+  
+				  &#9;  Terrifying   Aura&#9;  Self&#9;  3+  
+				  &#9;  Transfix&#9;  18&quot;&#9;  3+  
+				  &#9;  Curse&#9;  12&quot;&#9;  4+  
+				  &#9;  Foil   Magic&#9;  18&quot;&#9;  4+  
+				  &#9;  Aura   of   Dismay&#9;  Self&#9;  5+  
+				  &#9;  Flameburst&#9;  12&quot;&#9;  5+  
+				  &#9;  Sorcerous   Blast&#9;  12&quot;&#9;  5+  
+			 
+		 
+	 
+ 

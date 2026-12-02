@@ -21,6 +21,10 @@ type BookDocumentsNative = {
   ) => Promise<{baseDir: string; opfDir: string; spine: string[]}>;
   readUtf8: (path: string) => Promise<string>;
   extractPdfPageTexts: (bookId: string) => Promise<string[]>;
+  /** Disk-only extract; returns page count (avoids OOM on large OCR PDFs). */
+  preparePdfTextCache: (bookId: string) => Promise<number>;
+  /** 1-based page text from books/{id}-pdf-text/. */
+  readPdfCachedPage: (bookId: string, page: number) => Promise<string>;
   setPhoneRotationAllowed: (allowed: boolean) => Promise<boolean>;
   applyEpubWebViewSettings: () => Promise<boolean>;
 };
@@ -62,6 +66,12 @@ export const bookDocuments = {
   },
   extractPdfPageTexts(bookId: string) {
     return requireNative().extractPdfPageTexts(bookId);
+  },
+  preparePdfTextCache(bookId: string) {
+    return requireNative().preparePdfTextCache(bookId);
+  },
+  readPdfCachedPage(bookId: string, page: number) {
+    return requireNative().readPdfCachedPage(bookId, page);
   },
   setPhoneRotationAllowed(allowed: boolean) {
     if (!Native || Platform.OS !== 'android') {
