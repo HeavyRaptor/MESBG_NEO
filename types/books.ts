@@ -11,6 +11,8 @@ export interface BookCatalogEntry {
   formats?: BookFormat[];
   /** Hint filenames for official slots (display only). */
   expectedFilenames?: string[];
+  /** Official Games Workshop product page (hardback listing; ePub SKUs 404). */
+  officialStoreUrl?: string;
   /** User-added Other entry (not in the static catalog JSON). */
   custom?: boolean;
 }

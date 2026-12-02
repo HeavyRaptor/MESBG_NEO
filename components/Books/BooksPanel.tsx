@@ -1,5 +1,5 @@
 import React, {useState} from 'react';
-import {Pressable, ScrollView, StyleSheet, View} from 'react-native';
+import {Linking, Pressable, ScrollView, StyleSheet, View} from 'react-native';
 import {Text, useTheme} from 'react-native-paper';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {NOTHING_RED} from '../../constants/nothingTheme';
@@ -22,6 +22,20 @@ export const BooksPanel: React.FC<{onClose: () => void}> = ({onClose}) => {
   } = useBooks();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const openOfficialStore = async (url: string) => {
+    setError(null);
+    try {
+      const supported = await Linking.canOpenURL(url);
+      if (!supported) {
+        setError('Could not open store link');
+        return;
+      }
+      await Linking.openURL(url);
+    } catch (e: any) {
+      setError(e?.message ?? 'Could not open store link');
+    }
+  };
 
   const armyGuides = officialCatalog.filter(b => b.section === 'army-guides');
   const rulebooks = officialCatalog.filter(b => b.section === 'rulebook');
@@ -109,6 +123,26 @@ export const BooksPanel: React.FC<{onClose: () => void}> = ({onClose}) => {
           ) : null}
         </View>
         <View style={styles.rowActions}>
+          {book.officialStoreUrl ? (
+            <Pressable
+              disabled={busy}
+              onPress={() => openOfficialStore(book.officialStoreUrl!)}
+              style={({pressed}) => [
+                styles.action,
+                {
+                  borderColor: theme.colors.outline,
+                  opacity: busy ? 0.4 : pressed ? 0.7 : 1,
+                },
+              ]}>
+              <Text
+                style={[
+                  styles.actionLabel,
+                  {color: theme.colors.onSurface},
+                ]}>
+                BUY OFFICIAL
+              </Text>
+            </Pressable>
+          ) : null}
           <Pressable
             disabled={busy}
             onPress={() => onImport(book.id)}
@@ -190,8 +224,9 @@ export const BooksPanel: React.FC<{onClose: () => void}> = ({onClose}) => {
         </View>
 
         <Text style={[styles.hint, {color: theme.colors.onSurfaceVariant}]}>
-          Import your own files (not bundled). Every slot accepts EPUB or PDF.
-          Other is for anything else you want on-device.
+          Books are not bundled. BUY OFFICIAL opens the Games Workshop product
+          page for that title — get your copy there, then IMPORT the EPUB or
+          PDF you own. Other is for supplements, scans, homebrew, etc.
         </Text>
 
         {error ? (
@@ -329,6 +364,7 @@ const styles = StyleSheet.create({
   },
   rowActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
   },
   action: {

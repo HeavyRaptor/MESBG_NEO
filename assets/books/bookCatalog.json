@@ -7,7 +7,8 @@
     "expectedFilenames": [
       "Armies of The Lord of the Rings.epub",
       "Armies of LotR.pdf"
-    ]
+    ],
+    "officialStoreUrl": "https://www.warhammer.com/en-GB/shop/armies-of-the-lord-of-the-rings-eng-hb-2024"
   },
   {
     "id": "armies-hobbit",
@@ -17,7 +18,8 @@
     "expectedFilenames": [
       "Armies of The Hobbit.epub",
       "Armies of The Hobbit.pdf"
-    ]
+    ],
+    "officialStoreUrl": "https://www.warhammer.com/en-GB/shop/armies-of-the-hobbit-eng-hb-2024"
   },
   {
     "id": "armies-middle-earth",
@@ -27,7 +29,8 @@
     "expectedFilenames": [
       "Armies of Middle-earth.epub",
       "Armies of Middle-Earth.pdf"
-    ]
+    ],
+    "officialStoreUrl": "https://www.warhammer.com/en-GB/shop/armies-of-middle-earth-hb-eng-2025"
   },
   {
     "id": "rulebook",
@@ -37,6 +40,7 @@
     "expectedFilenames": [
       "Middle-earth Rulebook.epub",
       "Middle Earth Strategy Battle Game.pdf"
-    ]
+    ],
+    "officialStoreUrl": "https://www.warhammer.com/en-GB/shop/middle-earth-strategy-battle-game-rules-manual-eng-2024"
   }
 ]
