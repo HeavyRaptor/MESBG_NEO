@@ -33,6 +33,8 @@ local.properties
 .cxx/
 *.keystore
 !debug.keystore
+*.keystore.passwords.txt
+keystore.properties
 .kotlin/
 
 # node.js
