@@ -1,5 +1,6 @@
-import profilePageIndexJson from '../assets/books/profilePageIndex.json';
+import lotrPdfProfilePagesJson from '../assets/books/lotrPdfProfilePages.json';
 import {bookDocuments} from './bookDocuments';
+import {getTrackableMesbgProfiles} from './mesbgProfiles';
 
 /**
  * Official army guides — preferred sources for character profiles.
@@ -13,21 +14,21 @@ export const ARMY_GUIDE_IDS = [
 
 /**
  * Huge OCR PDFs — never run on-device PdfBox text extract (OOM ~200MB heap).
- * Profile pages come only from assets/books/profilePageIndex.json.
+ * No curated page map for these yet; skip extract until one exists.
  */
 export const PDF_STATIC_INDEX_ONLY_IDS = new Set<string>([
   'armies-middle-earth',
 ]);
 
-/** Offline name→page map for OCR-heavy PDFs (generated via pdftotext). */
-type ProfilePageIndex = {
-  entries: Record<
-    string,
-    {bookId: string; page: number; score: number; format?: 'pdf' | 'epub'}
-  >;
+/** Score for manually curated profile maps (beats live text scoring). */
+export const CURATED_PROFILE_SCORE = 500;
+
+/** Manual LoTR PDF profile-card map (printed page = PDF page). */
+type LotrPdfProfilePages = {
+  entries: Record<string, number>;
 };
 
-const PROFILE_PAGE_INDEX = profilePageIndexJson as ProfilePageIndex;
+const LOTR_PDF_PROFILE_PAGES = lotrPdfProfilePagesJson as LotrPdfProfilePages;
 
 export function formatFromPath(path: string): 'epub' | 'pdf' | null {
   const lower = path.toLowerCase();
@@ -128,6 +129,11 @@ export function nameVariants(displayName: string): string[] {
   // Drop comma suffix: "Gimli, Son of Gloin" → "Gimli"
   const beforeComma = displayName.split(',')[0];
   add(normalize(beforeComma.replace(/\([^)]*\)/g, ' ')));
+  // Catalog option letters: "The Witch-King of Angmar A" → book title
+  // without the trailing A/B/C (not printed on the profile sheet).
+  if (/\s+[ABC]$/i.test(displayName.trim())) {
+    add(normalize(displayName.replace(/\s+[ABC]$/i, '')));
+  }
   // Parenthetical alias alone: "Strider" — skip generic race/type words
   // ("Man" matched every Man-race profile for "Grimbeorn (Man)").
   const paren = /\(([^)]+)\)/.exec(displayName);
@@ -170,6 +176,28 @@ function beforeCommaBase(displayName: string): string {
 }
 
 /**
+ * Army composition / force-org list pages list many "Name …… N points" rows
+ * (Black Riders, etc.) and must not outrank the actual profile sheet.
+ */
+function isArmyListPage(raw: string, nt: string): boolean {
+  if (/\barmy composition\b/i.test(nt)) {
+    return true;
+  }
+  if (
+    /\bheroes of (legend|valour|fortitude)\b/i.test(nt) &&
+    /\bwarriors?\b/i.test(nt)
+  ) {
+    return true;
+  }
+  // Dotted leaders into a points cost — typical list layout, not a profile.
+  const listRows = (raw.match(/\.{3,}\s*\d+\s*points/gi) ?? []).length;
+  if (listRows >= 3) {
+    return true;
+  }
+  return false;
+}
+
+/**
  * Score how likely `text` is the profile sheet for `displayName`.
  * Mentions without profile chrome stay well below MIN_PROFILE_SCORE.
  */
@@ -186,6 +214,19 @@ export function scoreProfilePage(text: string, displayName: string): number {
     !epithet ||
     nt.includes(` ${epithet} `) ||
     nt.includes(` ${normalize(displayName)} `);
+  // Same for distinctive parentheticals: "Nazgul of Dol Guldur (Witch King)"
+  // vs "(Dark Headsman)" share one intro header — require the form on-page.
+  const parenRaw = /\(([^)]+)\)/.exec(displayName)?.[1];
+  const distinctiveParen = parenRaw ? normalize(parenRaw) : '';
+  const pageHasParenForm =
+    !distinctiveParen ||
+    GENERIC_PAREN_ALIASES.has(distinctiveParen) ||
+    nt.includes(` ${distinctiveParen} `) ||
+    // Dol Guldur Witch King form is titled "The Witch-king of Angmar" + Angmar Arise
+    (distinctiveParen === 'witch king' &&
+      (/\bangmar arise\b/i.test(nt) ||
+        (/\bthe witch king of angmar\b/i.test(nt) &&
+          /\bdol guldur\b/i.test(nt))));
   let best = 0;
 
   for (const variant of variants) {
@@ -201,16 +242,37 @@ export function scoreProfilePage(text: string, displayName: string): number {
     let score = tokenCount >= 2 ? 15 : 5; // short aliases need stronger chrome
     let strongHeader = false;
     const isBaseOnlyVariant = Boolean(epithet && variant === baseOnly);
+    const parenAliasRaw = /\(([^)]+)\)/.exec(displayName)?.[1];
+    const parenAlias = parenAliasRaw ? normalize(parenAliasRaw) : '';
+    // "(Witch King)" alone matching inside "Witch-king of Angmar …… points…"
+    // must not claim a strong header — only a real title line for that alias.
+    const isParenAliasOnly = Boolean(
+      parenAlias &&
+        variant === parenAlias &&
+        !GENERIC_PAREN_ALIASES.has(parenAlias),
+    );
 
     // "NAME …… N POINTS" header — strongest signal.
     // Use [\s\S] so OCR line-breaks / leader dots still match.
     // Base-only variants of ", Epithet" names must not claim strong header:
     // "Bilbo Baggins …… 45 POINTS" on the Ageing sheet is the wrong form.
+    // Witch-King style sheets print "points cost varies" instead of a number.
     const headerRe = new RegExp(
       `${escapeRe(variant).replace(/ /g, '\\s+')}[\\s\\S]{0,80}?\\d+\\s*points`,
       'i',
     );
-    if (!isBaseOnlyVariant && headerRe.test(nt)) {
+    const variesHeaderRe = new RegExp(
+      `${escapeRe(variant).replace(/ /g, '\\s+')}[\\s\\S]{0,80}?points\\s+cost\\s+varies`,
+      'i',
+    );
+    if (!isBaseOnlyVariant && !isParenAliasOnly && headerRe.test(nt)) {
+      score += 130;
+      strongHeader = true;
+    } else if (
+      !isBaseOnlyVariant &&
+      !isParenAliasOnly &&
+      variesHeaderRe.test(nt)
+    ) {
       score += 130;
       strongHeader = true;
     } else if (!isBaseOnlyVariant && hasTitleLine(raw, variant)) {
@@ -249,6 +311,11 @@ export function scoreProfilePage(text: string, displayName: string): number {
     if (pointsCount >= 8) {
       score -= 80;
     }
+    // Force-org lists (Black Riders, etc.): name……N points rows look like headers
+    // but are not profile sheets — even when POINTS count is low.
+    if (isArmyListPage(raw, nt)) {
+      score -= 160;
+    }
 
     // Sibling form collision: "Grimbeorn (Man)" must not win on the Bear sheet.
     if (
@@ -284,6 +351,12 @@ export function scoreProfilePage(text: string, displayName: string): number {
       }
     }
 
+    // Parenthetical alias alone ("Witch King" from "Nazgul … (Witch King)") must
+    // not claim another character's sheet that merely mentions that alias.
+    if (isParenAliasOnly && !strongHeader) {
+      score = Math.min(score, MIN_PROFILE_SCORE - 1);
+    }
+
     // Short alias alone on a page without a real title/POINTS header → reject-ish
     if (tokenCount < 2 && !strongHeader) {
       score = Math.min(score, 40);
@@ -293,6 +366,9 @@ export function scoreProfilePage(text: string, displayName: string): number {
 
     // Base-only match for an epithet name without the epithet on the page.
     if (isBaseOnlyVariant || !pageHasEpithet) {
+      score = Math.min(score, MIN_PROFILE_SCORE - 1);
+    }
+    if (!pageHasParenForm) {
       score = Math.min(score, MIN_PROFILE_SCORE - 1);
     }
 
@@ -367,37 +443,136 @@ async function pagesForBook(
   return loaded;
 }
 
-function bestPageInBook(
+export type ExcludedBookPage = {bookId: string; page: number};
+
+let competitorNamesCache: string[] | null = null;
+
+/** Trackable catalog names used for contested ownership checks. */
+export function catalogCompetitorNames(): string[] {
+  if (!competitorNamesCache) {
+    competitorNamesCache = getTrackableMesbgProfiles().map(p => p.name);
+  }
+  return competitorNamesCache;
+}
+
+/**
+ * True when `displayName` scores as a profile on this page and no other
+ * catalog name scores strictly higher (page "belongs" to the query).
+ */
+export function pageOwnedByCharacter(
+  pageText: string,
+  displayName: string,
+  competitors: string[] = catalogCompetitorNames(),
+): {owned: boolean; score: number} {
+  const score = scoreProfilePage(pageText, displayName);
+  if (score < MIN_PROFILE_SCORE) {
+    return {owned: false, score};
+  }
+  const self = normalize(displayName);
+  for (const other of competitors) {
+    if (!other || normalize(other) === self) {
+      continue;
+    }
+    if (scoreProfilePage(pageText, other) > score) {
+      return {owned: false, score};
+    }
+  }
+  return {owned: true, score};
+}
+
+/**
+ * Best uncontested profile page for `displayName`.
+ * Tries high scores first; skips pages another catalog name owns.
+ */
+export function bestPageInBook(
   pages: string[],
   displayName: string,
+  opts?: {
+    /** 1-based pages to skip (manual rejects). */
+    excludedPages?: number[];
+    competitors?: string[];
+  },
 ): PageHit | null {
-  let best: PageHit | null = null;
+  const excluded = new Set(opts?.excludedPages ?? []);
+  const competitors = opts?.competitors ?? catalogCompetitorNames();
+  const candidates: PageHit[] = [];
   for (let i = 0; i < pages.length; i++) {
-    const score = scoreProfilePage(pages[i] ?? '', displayName);
+    const page = i + 1;
+    if (excluded.has(page)) {
+      continue;
+    }
+    const text = pages[i] ?? '';
+    let score = scoreProfilePage(text, displayName);
+    let ownershipText = text;
+    // Fixed-layout sheets often split shared stats (page N) from named form
+    // rules (page N+1), e.g. Nazgûl of Dol Guldur → Witch King. Only rescue
+    // near-misses so we don't glue the next hero's full sheet onto this page.
+    if (score < MIN_PROFILE_SCORE && score >= MIN_PROFILE_SCORE - 40) {
+      const withNext =
+        i + 1 < pages.length ? `${text}\n${pages[i + 1] ?? ''}` : text;
+      if (withNext !== text) {
+        const combined = scoreProfilePage(withNext, displayName);
+        if (combined >= MIN_PROFILE_SCORE) {
+          score = combined;
+          ownershipText = withNext;
+        }
+      }
+    }
     if (score < MIN_PROFILE_SCORE) {
       continue;
     }
-    if (!best || score > best.score) {
-      best = {page: i + 1, score, text: pages[i]};
-    }
+    candidates.push({page, score, text: ownershipText});
   }
-  return best;
-}
+  candidates.sort((a, b) => b.score - a.score || a.page - b.page);
 
-function findStaticIndexEntry(displayName: string) {
-  const entries = PROFILE_PAGE_INDEX.entries ?? {};
-  const direct = entries[displayName];
-  if (direct) {
-    return direct;
-  }
-  // Apostrophe / curly-quote / case drift between catalog and index keys
-  const want = normalize(displayName);
-  for (const [key, entry] of Object.entries(entries)) {
-    if (normalize(key) === want) {
-      return entry;
+  for (const hit of candidates) {
+    const {owned} = pageOwnedByCharacter(hit.text, displayName, competitors);
+    if (owned) {
+      return hit;
     }
   }
   return null;
+}
+
+function findNamedPage(
+  entries: Record<string, number>,
+  displayName: string,
+): number | null {
+  const direct = entries[displayName];
+  if (typeof direct === 'number') {
+    return direct;
+  }
+  const want = normalize(displayName);
+  for (const [key, page] of Object.entries(entries)) {
+    if (normalize(key) === want) {
+      return page;
+    }
+  }
+  return null;
+}
+
+/**
+ * Curated LoTR PDF page for a catalog name, when that guide is imported as PDF.
+ * EPUB spine order does not match these printed pages — never apply to EPUB.
+ */
+function lookupLotrPdfCurated(
+  displayName: string,
+  imported: Record<string, string>,
+): CharacterBookLocation | null {
+  const path = imported['armies-lotr'];
+  if (!path || formatFromPath(path) !== 'pdf') {
+    return null;
+  }
+  const page = findNamedPage(LOTR_PDF_PROFILE_PAGES.entries ?? {}, displayName);
+  if (page == null) {
+    return null;
+  }
+  return {
+    bookId: 'armies-lotr',
+    page,
+    format: 'pdf',
+    score: CURATED_PROFILE_SCORE,
+  };
 }
 
 export type ImportedBookHint = {
@@ -405,82 +580,35 @@ export type ImportedBookHint = {
   title?: string;
 };
 
-/**
- * Resolve which imported file should serve a static-index bookId.
- * Prefer the official slot; fall back to an Other import titled like
- * Armies of Middle-earth (common mis-slot — files are stored as other-*.pdf).
- */
-function resolveIndexedBook(
-  bookId: string,
-  imported: Record<string, string>,
-  hints: ImportedBookHint[] = [],
-): {bookId: string; path: string} | null {
-  const official = imported[bookId];
-  if (official) {
-    return {bookId, path: official};
-  }
-  if (bookId !== 'armies-middle-earth') {
-    return null;
-  }
-  for (const hint of hints) {
-    const title = (hint.title ?? '').toLowerCase();
-    const path = imported[hint.id];
-    if (
-      path &&
-      (title.includes('middle-earth') ||
-        title.includes('middle earth') ||
-        title.includes('middleearth'))
-    ) {
-      return {bookId: hint.id, path};
-    }
-  }
-  for (const [id, path] of Object.entries(imported)) {
-    const leaf = (path.split('/').pop() ?? '').toLowerCase();
-    if (
-      leaf.includes('middle-earth') ||
-      leaf.includes('middle_earth') ||
-      leaf.includes('middleearth')
-    ) {
-      return {bookId: id, path};
-    }
-  }
-  return null;
-}
-
-/** Sync hit from the offline OCR page map when that guide is imported. */
+/** Sync hit from curated page maps when that guide is imported. */
 export function lookupInStaticIndex(
   displayName: string,
   imported: Record<string, string>,
-  hints: ImportedBookHint[] = [],
+  _hints: ImportedBookHint[] = [],
 ): CharacterBookLocation | null {
-  const entry = findStaticIndexEntry(displayName);
-  if (!entry) {
-    return null;
-  }
-  const resolved = resolveIndexedBook(entry.bookId, imported, hints);
-  if (!resolved) {
-    return null;
-  }
-  const format = formatFromPath(resolved.path) ?? entry.format ?? 'pdf';
-  return {
-    bookId: resolved.bookId,
-    page: entry.page,
-    format,
-    score: entry.score,
-  };
+  return lookupLotrPdfCurated(displayName, imported);
 }
 
 /**
  * Look up a character across imported army guides.
  * Prefers higher profile scores; ties break by ARMY_GUIDE_IDS order.
- * Static page index is consulted first (OCR PDFs that choke on-device extract).
+ * Curated LoTR PDF map is consulted first when that PDF is imported.
  */
 export async function lookupCharacterInArmyGuides(
   displayName: string,
   imported: Record<string, string>,
   hints: ImportedBookHint[] = [],
+  excluded: ExcludedBookPage[] = [],
 ): Promise<CharacterBookLocation | null> {
+  const isExcluded = (bookId: string, page: number) =>
+    excluded.some(e => e.bookId === bookId && e.page === page);
+
   let winner = lookupInStaticIndex(displayName, imported, hints);
+  if (winner && isExcluded(winner.bookId, winner.page)) {
+    winner = null;
+  }
+
+  const competitors = catalogCompetitorNames();
 
   for (const bookId of ARMY_GUIDE_IDS) {
     const path = imported[bookId];
@@ -509,7 +637,13 @@ export async function lookupCharacterInArmyGuides(
     if (!loaded?.pages.length) {
       continue;
     }
-    const hit = bestPageInBook(loaded.pages, displayName);
+    const excludedPages = excluded
+      .filter(e => e.bookId === bookId)
+      .map(e => e.page);
+    const hit = bestPageInBook(loaded.pages, displayName, {
+      excludedPages,
+      competitors,
+    });
     if (!hit) {
       continue;
     }

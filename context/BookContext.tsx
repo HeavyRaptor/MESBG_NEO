@@ -8,13 +8,16 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import {DeviceEventEmitter, NativeEventEmitter, NativeModules, Platform} from 'react-native';
 import bookCatalogJson from '../assets/books/bookCatalog.json';
 import {EpubOpenRequest} from '../components/Books/EpubReaderScreen';
 import {
   BookCatalogEntry,
   CharacterBookCache,
+  CharacterBookCacheEntry,
   CharacterBookRef,
   ImportedBooks,
+  RejectedBookPage,
 } from '../types/books';
 import {bookDocuments} from '../utils/bookDocuments';
 import {
@@ -29,8 +32,12 @@ const OFFICIAL_CATALOG = bookCatalogJson as BookCatalogEntry[];
 const OFFICIAL_IDS = new Set(OFFICIAL_CATALOG.map(b => b.id));
 
 const OTHER_BOOKS_KEY = '@mesbg/otherBooks/v1';
-// Bump when lookup sources/scorer change so stale hits+misses clear.
-const CHAR_BOOK_CACHE_KEY = '@mesbg/characterBookCache/v6';
+// Bump when lookup sources/scorer/cache shape change so stale hits clear.
+/** Bump when curated page maps change or old ME index hits must be dropped. */
+const CHAR_BOOK_CACHE_KEY = '@mesbg/characterBookCache/v10';
+
+/** Native PDF viewer emits this after a confirmed reject. */
+export const BOOK_MATCH_REJECTED_EVENT = 'mesbgBookMatchRejected';
 
 export type OtherBookMeta = {
   id: string;
@@ -51,6 +58,15 @@ interface BookContextType {
   getCachedRef: (name: string) => CharacterBookRef | null | undefined;
   /** Background lookup; caches hit or miss. Safe to fire-and-forget. */
   ensureCharacterBookLookup: (name: string) => Promise<CharacterBookRef | null>;
+  /**
+   * Reject the current match page, re-lookup excluding it, update card i.
+   * Returns the replacement hit (or null).
+   */
+  rejectCharacterBookMatch: (
+    name: string,
+    bookId: string,
+    page: number,
+  ) => Promise<CharacterBookRef | null>;
   openCharacterBook: (name: string) => Promise<void>;
   isBookImported: (bookId: string) => boolean;
   epubViewer: EpubOpenRequest | null;
@@ -70,6 +86,19 @@ function armyGuidesFingerprint(imported: ImportedBooks): string {
   return ARMY_GUIDE_IDS.map(id => `${id}=${imported[id] ?? ''}`).join('|');
 }
 
+function emptyEntry(
+  rejectedPages: RejectedBookPage[] = [],
+): CharacterBookCacheEntry {
+  return {hit: null, rejectedPages};
+}
+
+function entryHit(entry: CharacterBookCacheEntry | undefined): CharacterBookRef | null | undefined {
+  if (entry === undefined) {
+    return undefined;
+  }
+  return entry.hit;
+}
+
 export const BookProvider: React.FC<{children: React.ReactNode}> = ({
   children,
 }) => {
@@ -80,6 +109,8 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
   const [isLoading, setIsLoading] = useState(true);
   const [epubViewer, setEpubViewer] = useState<EpubOpenRequest | null>(null);
   const inflight = useRef<Record<string, Promise<CharacterBookRef | null>>>({});
+  const charCacheRef = useRef(charCache);
+  charCacheRef.current = charCache;
 
   const persistOtherMeta = useCallback(async (next: OtherBookMeta[]) => {
     setOtherMeta(next);
@@ -231,14 +262,14 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
   );
 
   const getCachedRef = useCallback(
-    (name: string) => charCache[name],
+    (name: string) => entryHit(charCache[name]),
     [charCache],
   );
 
   const canOpenCharacter = useCallback(
     (name: string) => {
-      const ref = charCache[name];
-      return Boolean(ref && imported[ref.bookId]);
+      const hit = charCache[name]?.hit;
+      return Boolean(hit && imported[hit.bookId]);
     },
     [charCache, imported],
   );
@@ -249,20 +280,20 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
       if (!trimmed) {
         return null;
       }
-      if (Object.prototype.hasOwnProperty.call(charCache, trimmed)) {
-        const cached = charCache[trimmed];
-        // Re-lookup if a prior hit's file is gone.
+      const existing = charCache[trimmed];
+      if (existing) {
+        const cached = existing.hit;
         if (cached && !imported[cached.bookId]) {
-          // fall through
+          // fall through — book removed
         } else {
-          // Static OCR index is authoritative for Middle-earth etc. Refresh
-          // sticky wrong hits (and prior misses) when the index disagrees.
-          const indexed = lookupInStaticIndex(
-            trimmed,
-            imported,
-            otherMeta,
-          );
-          if (indexed) {
+          const indexed = lookupInStaticIndex(trimmed, imported, otherMeta);
+          const rejected = existing.rejectedPages ?? [];
+          const indexedOk =
+            indexed &&
+            !rejected.some(
+              r => r.bookId === indexed.bookId && r.page === indexed.page,
+            );
+          if (indexedOk && indexed) {
             if (
               !cached ||
               cached.page !== indexed.page ||
@@ -275,7 +306,10 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
                 score: indexed.score,
               };
               const fp = armyGuidesFingerprint(imported);
-              const next = {...charCache, [trimmed]: ref};
+              const next = {
+                ...charCache,
+                [trimmed]: {hit: ref, rejectedPages: rejected},
+              };
               await persistCharCache(next, fp);
               return ref;
             }
@@ -284,6 +318,7 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
           if (cached) {
             return cached;
           }
+          // Miss already cached (with possible rejects) — don't thrash.
           return null;
         }
       }
@@ -296,17 +331,22 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
         otherMeta.some(m => Boolean(imported[m.id]));
       if (!hasAnyGuide) {
         const fp = armyGuidesFingerprint(imported);
-        const next = {...charCache, [trimmed]: null};
+        const next = {
+          ...charCache,
+          [trimmed]: emptyEntry(existing?.rejectedPages),
+        };
         await persistCharCache(next, fp);
         return null;
       }
 
+      const rejectedPages = existing?.rejectedPages ?? [];
       const job = (async () => {
         try {
           const hit = await lookupCharacterInArmyGuides(
             trimmed,
             imported,
             otherMeta,
+            rejectedPages,
           );
           const ref: CharacterBookRef | null = hit
             ? {
@@ -317,7 +357,10 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
               }
             : null;
           const fp = armyGuidesFingerprint(imported);
-          const next = {...charCache, [trimmed]: ref};
+          const next = {
+            ...charCacheRef.current,
+            [trimmed]: {hit: ref, rejectedPages},
+          };
           await persistCharCache(next, fp);
           return ref;
         } catch (e) {
@@ -334,11 +377,91 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
     [charCache, imported, otherMeta, persistCharCache],
   );
 
+  const rejectCharacterBookMatch = useCallback(
+    async (
+      name: string,
+      bookId: string,
+      page: number,
+    ): Promise<CharacterBookRef | null> => {
+      const trimmed = name.trim();
+      if (!trimmed) {
+        return null;
+      }
+      const prev = charCacheRef.current[trimmed];
+      const rejectedPages: RejectedBookPage[] = [
+        ...(prev?.rejectedPages ?? []),
+      ];
+      if (!rejectedPages.some(r => r.bookId === bookId && r.page === page)) {
+        rejectedPages.push({bookId, page});
+      }
+
+      const hit = await lookupCharacterInArmyGuides(
+        trimmed,
+        imported,
+        otherMeta,
+        rejectedPages,
+      );
+      const ref: CharacterBookRef | null = hit
+        ? {
+            bookId: hit.bookId,
+            page: hit.page,
+            format: hit.format,
+            score: hit.score,
+          }
+        : null;
+      const fp = armyGuidesFingerprint(imported);
+      const next = {
+        ...charCacheRef.current,
+        [trimmed]: {hit: ref, rejectedPages},
+      };
+      await persistCharCache(next, fp);
+      return ref;
+    },
+    [imported, otherMeta, persistCharCache],
+  );
+
+  // Native PDF viewer → JS reject confirmation
+  useEffect(() => {
+    const handler = (payload: {
+      characterName?: string;
+      bookId?: string;
+      page?: number;
+    }) => {
+      const n = payload?.characterName?.trim();
+      const b = payload?.bookId;
+      const p = payload?.page;
+      if (!n || !b || typeof p !== 'number') {
+        return;
+      }
+      rejectCharacterBookMatch(n, b, p).catch(err =>
+        console.warn('Reject match from PDF failed', err),
+      );
+    };
+    const sub = DeviceEventEmitter.addListener(
+      BOOK_MATCH_REJECTED_EVENT,
+      handler,
+    );
+    // Also listen via native module emitter when available
+    let nativeSub: {remove: () => void} | undefined;
+    try {
+      if (Platform.OS === 'android' && NativeModules.BookDocuments) {
+        const emitter = new NativeEventEmitter(NativeModules.BookDocuments);
+        nativeSub = emitter.addListener(BOOK_MATCH_REJECTED_EVENT, handler);
+      }
+    } catch {
+      /* DeviceEventEmitter is enough when native emits via RCTDeviceEventEmitter */
+    }
+    return () => {
+      sub.remove();
+      nativeSub?.remove();
+    };
+  }, [rejectCharacterBookMatch]);
+
   const closeEpubViewer = useCallback(() => setEpubViewer(null), []);
 
   const openCharacterBook = useCallback(
     async (name: string) => {
-      let ref = charCache[name];
+      let ref = charCache[name]?.hit;
       if (ref === undefined) {
         ref = await ensureCharacterBookLookup(name);
       }
@@ -354,7 +477,6 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
         otherBooks.find(b => b.id === ref!.bookId);
       const title = entry?.title ?? ref.bookId;
 
-      // Open by actual imported format (any slot may be PDF or EPUB).
       if (path.toLowerCase().endsWith('.epub')) {
         const index = await indexEpub(ref.bookId, [name]);
         if (!index) {
@@ -364,11 +486,20 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
         if (!pathForPage(index, page)) {
           throw new Error('EPUB page not found');
         }
-        setEpubViewer({spine: index.spine, page, title});
+        setEpubViewer({
+          spine: index.spine,
+          page,
+          title,
+          characterName: name,
+          bookId: ref.bookId,
+        });
         return;
       }
       if (path.toLowerCase().endsWith('.pdf')) {
-        await bookDocuments.openStored(ref.bookId, ref.page);
+        await bookDocuments.openStored(ref.bookId, ref.page, {
+          characterName: name,
+          bookId: ref.bookId,
+        });
         return;
       }
       throw new Error('Unsupported book format');
@@ -389,6 +520,7 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
       canOpenCharacter,
       getCachedRef,
       ensureCharacterBookLookup,
+      rejectCharacterBookMatch,
       openCharacterBook,
       isBookImported,
       epubViewer,
@@ -405,6 +537,7 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
       canOpenCharacter,
       getCachedRef,
       ensureCharacterBookLookup,
+      rejectCharacterBookMatch,
       openCharacterBook,
       isBookImported,
       epubViewer,

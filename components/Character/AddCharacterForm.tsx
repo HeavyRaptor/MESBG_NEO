@@ -7,6 +7,7 @@ import {useBooks} from '../../context/BookContext';
 import {useCharacters} from '../../context/CharacterContext';
 import {useContentLayout} from '../../hooks/useContentLayout';
 import {ArmyFaction} from '../../types/army';
+import {searchCharacterNames} from '../../utils/characterSearch';
 import {getTrackableMesbgProfiles} from '../../utils/mesbgProfiles';
 
 interface AddCharacterFormProps {
@@ -107,13 +108,10 @@ export const AddCharacterForm: React.FC<AddCharacterFormProps> = ({
     return () => clearTimeout(t);
   }, [visible, activeFaction, nameSet, characterNames]);
 
-  const filteredSuggestions = useMemo(() => {
-    if (!autocompleteInput) {
-      return [];
-    }
-    const lower = autocompleteInput.toLowerCase();
-    return characterNames.filter((n: string) => n.toLowerCase().includes(lower));
-  }, [autocompleteInput, characterNames]);
+  const filteredSuggestions = useMemo(
+    () => searchCharacterNames(characterNames, autocompleteInput, 8),
+    [autocompleteInput, characterNames],
+  );
 
   const showSuggestions =
     filteredSuggestions.length > 0 && !!autocompleteInput;
@@ -221,7 +219,7 @@ export const AddCharacterForm: React.FC<AddCharacterFormProps> = ({
                   styles.suggestionsList,
                   {borderColor: theme.colors.outlineVariant},
                 ]}>
-                {filteredSuggestions.slice(0, 8).map((suggestion: string) => (
+                {filteredSuggestions.map((suggestion: string) => (
                   <Button
                     key={suggestion}
                     onPress={() => handleCharacterSelect(suggestion)}

@@ -4,6 +4,7 @@ import {Text, useTheme} from 'react-native-paper';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {WebView} from 'react-native-webview';
 import {NOTHING_RED} from '../../constants/nothingTheme';
+import {useBooks} from '../../context/BookContext';
 import {bookDocuments} from '../../utils/bookDocuments';
 
 export interface EpubOpenRequest {
@@ -11,6 +12,9 @@ export interface EpubOpenRequest {
   spine: string[];
   page: number;
   title: string;
+  /** When opened from a character profile match — enables reject. */
+  characterName?: string;
+  bookId?: string;
 }
 
 /**
@@ -71,20 +75,27 @@ export const EpubReaderScreen: React.FC<{
   onClose: () => void;
 }> = ({request, onClose}) => {
   const theme = useTheme();
+  const {rejectCharacterBookMatch} = useBooks();
   const webRef = useRef<WebView>(null);
   const [viewerWidth, setViewerWidth] = useState(0);
   const [page, setPage] = useState(
     Math.min(Math.max(request.page, 1), request.spine.length || 1),
   );
+  const [rejectArmed, setRejectArmed] = useState(false);
+  const rejectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const total = request.spine.length;
   const uri = request.spine[page - 1]
     ? `file://${request.spine[page - 1]}`
     : undefined;
+  const canReject = Boolean(request.characterName && request.bookId);
 
   useEffect(() => {
     bookDocuments.setPhoneRotationAllowed(true).catch(() => undefined);
     return () => {
       bookDocuments.setPhoneRotationAllowed(false).catch(() => undefined);
+      if (rejectTimer.current) {
+        clearTimeout(rejectTimer.current);
+      }
     };
   }, []);
 
@@ -123,6 +134,47 @@ export const EpubReaderScreen: React.FC<{
     onClose();
   }, [onClose]);
 
+  const armRejectReset = useCallback(() => {
+    if (rejectTimer.current) {
+      clearTimeout(rejectTimer.current);
+    }
+    rejectTimer.current = setTimeout(() => setRejectArmed(false), 3000);
+  }, []);
+
+  const onRejectPress = useCallback(async () => {
+    if (!canReject || !request.characterName || !request.bookId) {
+      return;
+    }
+    if (!rejectArmed) {
+      setRejectArmed(true);
+      armRejectReset();
+      return;
+    }
+    if (rejectTimer.current) {
+      clearTimeout(rejectTimer.current);
+    }
+    setRejectArmed(false);
+    try {
+      await rejectCharacterBookMatch(
+        request.characterName,
+        request.bookId,
+        page,
+      );
+    } catch (e) {
+      console.warn('Reject EPUB match failed', e);
+    }
+    handleClose();
+  }, [
+    armRejectReset,
+    canReject,
+    handleClose,
+    page,
+    rejectArmed,
+    rejectCharacterBookMatch,
+    request.bookId,
+    request.characterName,
+  ]);
+
   return (
     <View style={styles.wrap}>
       <SafeAreaView edges={['top', 'bottom']} style={styles.safe}>
@@ -132,6 +184,22 @@ export const EpubReaderScreen: React.FC<{
             numberOfLines={1}>
             {request.title} · {page}/{total}
           </Text>
+          {canReject ? (
+            <Pressable
+              onPress={onRejectPress}
+              style={({pressed}) => [
+                styles.rejectBtn,
+                {
+                  borderColor: theme.colors.outline,
+                  opacity: pressed ? 0.7 : 1,
+                },
+              ]}>
+              <Text
+                style={[styles.rejectLabel, {color: theme.colors.onSurface}]}>
+                {rejectArmed ? 'Sure?' : 'Reject'}
+              </Text>
+            </Pressable>
+          ) : null}
           <Pressable
             onPress={handleClose}
             style={({pressed}) => [
@@ -224,13 +292,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderBottomWidth: 1,
+    gap: 8,
   },
   title: {
     flex: 1,
     fontSize: 13,
     fontWeight: '700',
     letterSpacing: 1,
-    marginRight: 12,
+    marginRight: 4,
+  },
+  /** Fixed box sized for "Sure?" so border doesn't jump. */
+  rejectBtn: {
+    borderWidth: 1,
+    width: 72,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rejectLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.5,
   },
   closeBtn: {
     borderWidth: 1,

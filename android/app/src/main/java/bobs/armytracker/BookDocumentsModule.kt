@@ -11,6 +11,7 @@ import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
+import com.facebook.react.bridge.ReadableMap
 import java.io.File
 import java.io.FileOutputStream
 
@@ -273,7 +274,7 @@ class BookDocumentsModule(private val reactContext: ReactApplicationContext) :
   }
 
   @ReactMethod
-  fun openStored(bookId: String, page: Int, promise: Promise) {
+  fun openStored(bookId: String, page: Int, options: ReadableMap?, promise: Promise) {
     try {
       val file = resolveBookFile(bookId)
       if (file == null) {
@@ -287,11 +288,27 @@ class BookDocumentsModule(private val reactContext: ReactApplicationContext) :
         )
         return
       }
+      val characterName =
+          if (options != null && options.hasKey("characterName")) {
+            options.getString("characterName")
+          } else {
+            null
+          }
+      val matchBookId =
+          if (options != null && options.hasKey("bookId")) {
+            options.getString("bookId")
+          } else {
+            bookId
+          }
       // In-app viewer: system PDF apps usually ignore page extras/fragments.
       val view =
           Intent(reactContext, PdfViewerActivity::class.java).apply {
             putExtra(PdfViewerActivity.EXTRA_PATH, file.absolutePath)
             putExtra(PdfViewerActivity.EXTRA_PAGE, page.coerceAtLeast(1))
+            putExtra(PdfViewerActivity.EXTRA_BOOK_ID, matchBookId)
+            if (!characterName.isNullOrBlank()) {
+              putExtra(PdfViewerActivity.EXTRA_CHARACTER_NAME, characterName)
+            }
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
           }
       reactContext.startActivity(view)

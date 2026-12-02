@@ -11,7 +11,11 @@ type BookDocumentsNative = {
   pickAndStore: (bookId: string) => Promise<PickAndStoreResult>;
   listStored: () => Promise<Record<string, string>>;
   removeStored: (bookId: string) => Promise<boolean>;
-  openStored: (bookId: string, page: number) => Promise<boolean>;
+  openStored: (
+    bookId: string,
+    page: number,
+    opts?: {characterName?: string; bookId?: string},
+  ) => Promise<boolean>;
   unpackEpub: (
     bookId: string,
   ) => Promise<{baseDir: string; opfDir: string; spine: string[]}>;
@@ -43,8 +47,12 @@ export const bookDocuments = {
   removeStored(bookId: string) {
     return requireNative().removeStored(bookId);
   },
-  openStored(bookId: string, page = 1) {
-    return requireNative().openStored(bookId, page);
+  openStored(
+    bookId: string,
+    page = 1,
+    opts?: {characterName?: string; bookId?: string},
+  ) {
+    return requireNative().openStored(bookId, page, opts ?? null);
   },
   unpackEpub(bookId: string) {
     return requireNative().unpackEpub(bookId);

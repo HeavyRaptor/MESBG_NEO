@@ -26,6 +26,19 @@
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/rejectBtn"
+            android:layout_width="72dp"
+            android:layout_height="32dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/pdf_reject_btn_border"
+            android:gravity="center"
+            android:text="Reject"
+            android:textColor="#FFFFFF"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
             android:id="@+id/closeBtn"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

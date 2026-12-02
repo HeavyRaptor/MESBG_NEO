@@ -26,10 +26,22 @@ export interface CharacterBookRef {
   score?: number;
 }
 
+/** User-rejected (bookId, page) pairs for a character. */
+export type RejectedBookPage = {
+  bookId: string;
+  page: number;
+};
+
+/**
+ * Persisted lookup state per character name.
+ * `hit: null` means searched with no remaining uncontested match.
+ */
+export type CharacterBookCacheEntry = {
+  hit: CharacterBookRef | null;
+  rejectedPages: RejectedBookPage[];
+};
+
 /** bookId → absolute filesystem path of imported book copy */
 export type ImportedBooks = Record<string, string>;
 
-/**
- * Persisted lookup results. `null` means "searched, not found in army guides".
- */
-export type CharacterBookCache = Record<string, CharacterBookRef | null>;
+export type CharacterBookCache = Record<string, CharacterBookCacheEntry>;

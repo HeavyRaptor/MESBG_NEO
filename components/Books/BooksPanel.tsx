@@ -224,9 +224,12 @@ export const BooksPanel: React.FC<{onClose: () => void}> = ({onClose}) => {
         </View>
 
         <Text style={[styles.hint, {color: theme.colors.onSurfaceVariant}]}>
-          Books are not bundled. BUY OFFICIAL opens the Games Workshop product
-          page for that title — get your copy there, then IMPORT the EPUB or
-          PDF you own. Other is for supplements, scans, homebrew, etc.
+          Books are not bundled. You should own a copy of any book you use. BUY
+          OFFICIAL opens the Games Workshop hardback listing — that purchase
+          does not unlock the app or provide a file; IMPORT the EPUB or PDF you
+          already have. EPUB is recommended; PDFs need selectable text — a bad
+          scan may cause profile lookup issues. Other is for supplements, campagins,
+          homebrew, etc (for future updates).
         </Text>
 
         {error ? (

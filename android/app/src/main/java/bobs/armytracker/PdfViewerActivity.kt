@@ -4,12 +4,18 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.util.Log
+import android.view.View
 import android.view.ViewTreeObserver
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import com.facebook.react.ReactApplication
+import com.facebook.react.bridge.Arguments
+import com.facebook.react.modules.core.DeviceEventManagerModule
 import java.io.File
 import kotlin.math.max
 import kotlin.math.min
@@ -30,11 +36,20 @@ class PdfViewerActivity : AppCompatActivity() {
   private var currentIndex = 0
   private var currentBitmap: Bitmap? = null
   private var renderGeneration = 0
+  private var rejectArmed = false
+  private var characterName: String? = null
+  private var matchBookId: String? = null
+  private val mainHandler = Handler(Looper.getMainLooper())
+  private val disarmReject = Runnable {
+    rejectArmed = false
+    rejectBtn?.text = "Reject"
+  }
 
   private lateinit var pageImage: ZoomableImageView
   private lateinit var pageLabel: TextView
   private lateinit var prevBtn: TextView
   private lateinit var nextBtn: TextView
+  private var rejectBtn: TextView? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -44,7 +59,15 @@ class PdfViewerActivity : AppCompatActivity() {
     pageLabel = findViewById(R.id.pageLabel)
     prevBtn = findViewById(R.id.prevBtn)
     nextBtn = findViewById(R.id.nextBtn)
+    rejectBtn = findViewById(R.id.rejectBtn)
     findViewById<TextView>(R.id.closeBtn).setOnClickListener { finish() }
+
+    characterName = intent.getStringExtra(EXTRA_CHARACTER_NAME)
+    matchBookId = intent.getStringExtra(EXTRA_BOOK_ID)
+    if (!characterName.isNullOrBlank() && !matchBookId.isNullOrBlank()) {
+      rejectBtn?.visibility = View.VISIBLE
+      rejectBtn?.setOnClickListener { onRejectTapped() }
+    }
 
     val path = intent.getStringExtra(EXTRA_PATH)
     val pageOneBased = intent.getIntExtra(EXTRA_PAGE, 1).coerceAtLeast(1)
@@ -91,6 +114,42 @@ class PdfViewerActivity : AppCompatActivity() {
       if (currentIndex < count - 1) {
         scheduleShowPage(currentIndex + 1)
       }
+    }
+  }
+
+  private fun onRejectTapped() {
+    val name = characterName
+    val bookId = matchBookId
+    if (name.isNullOrBlank() || bookId.isNullOrBlank()) {
+      return
+    }
+    if (!rejectArmed) {
+      rejectArmed = true
+      rejectBtn?.text = "Sure?"
+      mainHandler.removeCallbacks(disarmReject)
+      mainHandler.postDelayed(disarmReject, 3000L)
+      return
+    }
+    mainHandler.removeCallbacks(disarmReject)
+    rejectArmed = false
+    emitMatchRejected(name, bookId, currentIndex + 1)
+    finish()
+  }
+
+  private fun emitMatchRejected(characterName: String, bookId: String, page: Int) {
+    try {
+      val app = application as? ReactApplication ?: return
+      val ctx = app.reactNativeHost.reactInstanceManager.currentReactContext ?: return
+      val map = Arguments.createMap().apply {
+        putString("characterName", characterName)
+        putString("bookId", bookId)
+        putInt("page", page)
+      }
+      ctx
+          .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
+          .emit(EVENT_MATCH_REJECTED, map)
+    } catch (e: Exception) {
+      Log.w(TAG, "Could not emit match rejected", e)
     }
   }
 
@@ -190,6 +249,7 @@ class PdfViewerActivity : AppCompatActivity() {
   }
 
   override fun onDestroy() {
+    mainHandler.removeCallbacks(disarmReject)
     renderGeneration++
     pageImage.setImageBitmap(null)
     currentBitmap?.recycle()
@@ -205,6 +265,9 @@ class PdfViewerActivity : AppCompatActivity() {
     private const val TAG = "PdfViewerActivity"
     const val EXTRA_PATH = "pdf_path"
     const val EXTRA_PAGE = "pdf_page"
+    const val EXTRA_CHARACTER_NAME = "pdf_character_name"
+    const val EXTRA_BOOK_ID = "pdf_book_id"
+    const val EVENT_MATCH_REJECTED = "mesbgBookMatchRejected"
     private const val STATE_INDEX = "pdf_current_index"
     /** Longest edge cap (px). */
     private const val MAX_EDGE_PX = 2048
