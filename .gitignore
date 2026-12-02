@@ -76,3 +76,6 @@ yarn-error.log
 
 .cursor/
 .claude/
+
+# Built artifacts (published via GitHub Releases)
+releases/

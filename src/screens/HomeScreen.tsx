@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import { SafeAreaView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { SegmentedButtons, useTheme } from "react-native-paper";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { ArmyTrackerHeader } from "../../components/ArmyTracker/ArmyTrackerHeader";
 import { AddCharacterForm } from "../../components/Character/AddCharacterForm";
 import { CharacterList } from "../../components/Character/CharacterList";
@@ -15,6 +16,7 @@ export default function HomeScreen() {
   if (isLoading) {
     return (
       <SafeAreaView
+        edges={["top"]}
         style={[styles.container, { backgroundColor: theme.colors.background }]}
       >
         <View style={styles.loadingContainer} />
@@ -24,6 +26,7 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView
+      edges={["top"]}
       style={[styles.container, { backgroundColor: theme.colors.background }]}
     >
       <View style={styles.header}>
@@ -55,7 +58,6 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    paddingTop: 12,
     flex: 1,
   },
   header: {
