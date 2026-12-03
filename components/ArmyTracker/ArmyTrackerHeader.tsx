@@ -299,9 +299,11 @@ const styles = StyleSheet.create({
   statusRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'flex-end',
     gap: 6,
     height: 32,
-    // Wide enough for "DEFEATED" + indicator so morale swaps don't shift the strip.
+    // Wide enough for "DEFEATED" + indicator; content flush right so
+    // WILLING → BROKEN → DEFEATED swaps don't wander left.
     width: 92,
   },
   statusDot: {

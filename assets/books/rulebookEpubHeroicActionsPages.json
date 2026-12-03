@@ -1,0 +1,24 @@
+{
+  "meta": {
+    "source": "docs/rulebook-sections-and-entries.md",
+    "bookId": "rulebook",
+    "format": "epub",
+    "sectionId": "heroic-actions",
+    "pdfCrossCheck": "assets/pdf/Middle Earth Strategy Battle Game.pdf",
+    "note": "Test expectations only. Universal start 80; specialised from 82.",
+    "curatedAt": "2026-12-03"
+  },
+  "entries": {
+    "Heroic Move": 80,
+    "Heroic Shoot": 81,
+    "Heroic Combat": 81,
+    "Heroic Channelling": 82,
+    "Heroic March": 82,
+    "Heroic Resolve": 83,
+    "Heroic Accuracy": 83,
+    "Heroic Challenge": 84,
+    "Heroic Defence": 85,
+    "Heroic Strength": 85,
+    "Heroic Strike": 85
+  }
+}

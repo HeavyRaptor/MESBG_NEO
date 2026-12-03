@@ -1,5 +1,6 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {
+  AppState,
   Modal,
   Pressable,
   ScrollView,
@@ -14,8 +15,11 @@ import {useCharacters} from '../../context/CharacterContext';
 import {useContentLayout} from '../../hooks/useContentLayout';
 import {Character} from '../../types/army';
 import type {MesbgCombatProfile} from '../../types/mesbgProfile';
+import {isCommonSpecialRule} from '../../constants/commonSpecialRules';
+import {getMissileWeaponStats} from '../../constants/missileWeapons';
 import {ARMY_GUIDE_IDS} from '../../utils/characterBookLookup';
 import {findMesbgProfileByName} from '../../utils/mesbgProfiles';
+import type {RulebookEntryKind} from '../../utils/rulebookLookup';
 import {CompactStatCounter} from './CompactStatCounter';
 
 const BOOK_MENU_WIDTH = 184;
@@ -79,6 +83,9 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
     ensureCharacterBookLookup,
     officialCatalog,
     isBookImported,
+    openRulebookEntry,
+    imported,
+    epubViewer,
   } = useBooks();
   const showBook = canOpenCharacter(character.name);
   const cachedRef = getCachedRef(character.name);
@@ -87,12 +94,19 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
   const isSoft = cachedRef?.confidence === 'soft';
   const [bookMenuOpen, setBookMenuOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [missileSheet, setMissileSheet] = useState<{
+    name: string;
+    range: string;
+    strength: number;
+  } | null>(null);
   /** Front CompactStatCounter row height — applied to the flip face so size stays put. */
   const [frontStatsHeight, setFrontStatsHeight] = useState<number | undefined>();
   const [menuAnchor, setMenuAnchor] = useState<{
     left: number;
     top: number;
   } | null>(null);
+  /** Reopen RULES after the book viewer (EPUB/PDF) closes. */
+  const resumeRulesAfterViewer = useRef<'epub' | 'pdf' | null>(null);
   const softBtnRef = useRef<View>(null);
   const {width: windowWidth, height: windowHeight} = useWindowDimensions();
   const {isTablet} = useContentLayout();
@@ -186,9 +200,110 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
     );
   };
 
-  const closeRules = () => setRulesOpen(false);
+  const closeRules = () => {
+    resumeRulesAfterViewer.current = null;
+    setRulesOpen(false);
+  };
+  const rulebookImported = isBookImported('rulebook');
 
-  const renderRulesSection = (title: string, items: string[]) => {
+  const openRulebookFromRules = async (
+    item: string,
+    kind: RulebookEntryKind,
+  ) => {
+    const path = imported.rulebook ?? '';
+    const format: 'epub' | 'pdf' = path.toLowerCase().endsWith('.epub')
+      ? 'epub'
+      : 'pdf';
+    // Hide keyword sheet so the book viewer is fully visible.
+    setRulesOpen(false);
+    resumeRulesAfterViewer.current = format;
+    try {
+      await openRulebookEntry(item, kind);
+    } catch (err) {
+      resumeRulesAfterViewer.current = null;
+      setRulesOpen(true);
+      console.warn('Open rulebook entry failed', err);
+    }
+  };
+
+  // EPUB viewer closed → bring RULES keywords back.
+  useEffect(() => {
+    if (resumeRulesAfterViewer.current !== 'epub') {
+      return;
+    }
+    if (!epubViewer) {
+      resumeRulesAfterViewer.current = null;
+      setRulesOpen(true);
+    }
+  }, [epubViewer]);
+
+  // PDF activity finished → app active again → bring RULES keywords back.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', state => {
+      if (state !== 'active' || resumeRulesAfterViewer.current !== 'pdf') {
+        return;
+      }
+      resumeRulesAfterViewer.current = null;
+      setRulesOpen(true);
+    });
+    return () => sub.remove();
+  }, []);
+
+  const openCharacterSheetFromRules = async () => {
+    const ref = getCachedRef(character.name);
+    if (!ref) {
+      return;
+    }
+    const path = imported[ref.bookId] ?? '';
+    const format: 'epub' | 'pdf' = path.toLowerCase().endsWith('.epub')
+      ? 'epub'
+      : 'pdf';
+    setRulesOpen(false);
+    resumeRulesAfterViewer.current = format;
+    try {
+      await openCharacterBook(character.name);
+    } catch (err) {
+      resumeRulesAfterViewer.current = null;
+      setRulesOpen(true);
+      console.warn('Open character sheet from rules failed', err);
+    }
+  };
+
+  const onRuleItemPress = (
+    item: string,
+    kind: RulebookEntryKind | 'missile',
+  ) => {
+    if (kind === 'missile') {
+      const stats = getMissileWeaponStats(item);
+      if (stats) {
+        setMissileSheet({name: item, ...stats});
+        return;
+      }
+      if (!rulebookImported) {
+        return;
+      }
+      openRulebookFromRules(item, 'wargear').catch(() => undefined);
+      return;
+    }
+    if (kind === 'special-rule' && !isCommonSpecialRule(item)) {
+      // Character-unique rule text lives on the army-guide profile page.
+      if (!showBook) {
+        return;
+      }
+      openCharacterSheetFromRules().catch(() => undefined);
+      return;
+    }
+    if (!rulebookImported) {
+      return;
+    }
+    openRulebookFromRules(item, kind).catch(() => undefined);
+  };
+
+  const renderRulesSection = (
+    title: string,
+    items: string[],
+    kind: RulebookEntryKind | 'missile',
+  ) => {
     if (items.length === 0) {
       return null;
     }
@@ -198,16 +313,48 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
           style={[styles.rulesSectionTitle, {color: theme.colors.onSurface}]}>
           {title}
         </Text>
-        {items.map((item, index) => (
-          <Text
-            key={`${title}-${index}`}
-            style={[
-              styles.rulesItem,
-              {color: theme.colors.onSurfaceVariant},
-            ]}>
-            {item}
-          </Text>
-        ))}
+        <View style={styles.rulesTagRow}>
+          {items.map((item, index) => {
+            const missile =
+              kind === 'missile' ? getMissileWeaponStats(item) : null;
+            const uniqueSpecial =
+              kind === 'special-rule' && !isCommonSpecialRule(item);
+            const tappable = uniqueSpecial
+              ? showBook
+              : missile != null || rulebookImported;
+            const label = missile
+              ? `${item}  ·  ${missile.range} / S${missile.strength}`
+              : item;
+            return (
+              <Pressable
+                key={`${title}-${index}`}
+                disabled={!tappable}
+                onPress={() => onRuleItemPress(item, kind)}
+                style={({pressed}) => [
+                  styles.rulesTag,
+                  {
+                    borderColor: theme.colors.outline,
+                    backgroundColor: tappable
+                      ? theme.colors.surfaceVariant
+                      : theme.colors.surface,
+                    opacity: !tappable ? 0.55 : pressed ? 0.7 : 1,
+                  },
+                ]}>
+                <Text
+                  style={[
+                    styles.rulesTagLabel,
+                    {
+                      color: tappable
+                        ? theme.colors.onSurface
+                        : theme.colors.onSurfaceVariant,
+                    },
+                  ]}>
+                  {label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
     );
   };
@@ -577,13 +724,105 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
               {renderRulesSection(
                 'SPECIAL RULES',
                 profile?.specialRules ?? [],
+                'special-rule',
               )}
               {renderRulesSection(
                 'HEROIC ACTIONS',
                 profile?.heroicActions ?? [],
+                'heroic-action',
               )}
-              {renderRulesSection('WARGEAR', profile?.wargear ?? [])}
+              {renderRulesSection(
+                'WARGEAR',
+                profile?.wargear ?? [],
+                'missile',
+              )}
             </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={missileSheet != null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setMissileSheet(null)}>
+        <View style={styles.rulesRoot}>
+          <Pressable
+            style={styles.rulesScrim}
+            onPress={() => setMissileSheet(null)}
+            accessibilityLabel="Dismiss missile stats"
+          />
+          <View
+            style={[
+              styles.missilePanel,
+              {
+                backgroundColor: theme.colors.surface,
+                borderColor: theme.colors.outline,
+              },
+            ]}>
+            <View style={styles.rulesHeader}>
+              <View style={styles.rulesHeaderLeft}>
+                <View
+                  style={[styles.menuDot, {backgroundColor: NOTHING_RED}]}
+                />
+                <Text
+                  style={[styles.menuTitle, {color: theme.colors.onSurface}]}
+                  numberOfLines={1}>
+                  {(missileSheet?.name ?? 'WEAPON').toUpperCase()}
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => setMissileSheet(null)}
+                style={({pressed}) => [
+                  styles.action,
+                  {
+                    borderColor: theme.colors.outline,
+                    opacity: pressed ? 0.65 : 1,
+                  },
+                ]}>
+                <Text
+                  style={[
+                    styles.actionLabel,
+                    {color: theme.colors.onSurface},
+                  ]}>
+                  CLOSE
+                </Text>
+              </Pressable>
+            </View>
+            <View style={styles.missileStats}>
+              <View style={styles.missileStat}>
+                <Text
+                  style={[
+                    styles.missileValue,
+                    {color: theme.colors.onSurface},
+                  ]}>
+                  {missileSheet?.range}
+                </Text>
+                <Text
+                  style={[
+                    styles.missileLabel,
+                    {color: theme.colors.onSurfaceVariant},
+                  ]}>
+                  RANGE
+                </Text>
+              </View>
+              <View style={styles.missileStat}>
+                <Text
+                  style={[
+                    styles.missileValue,
+                    {color: theme.colors.onSurface},
+                  ]}>
+                  {missileSheet?.strength}
+                </Text>
+                <Text
+                  style={[
+                    styles.missileLabel,
+                    {color: theme.colors.onSurfaceVariant},
+                  ]}>
+                  STRENGTH
+                </Text>
+              </View>
+            </View>
           </View>
         </View>
       </Modal>
@@ -829,16 +1068,55 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   rulesSection: {
-    gap: 6,
+    gap: 8,
   },
   rulesSectionTitle: {
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 1.2,
   },
-  rulesItem: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '500',
+  rulesTagRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  rulesTag: {
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  rulesTagLabel: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '600',
+    letterSpacing: 0.2,
+  },
+  missilePanel: {
+    borderWidth: 1,
+    paddingTop: 12,
+    paddingBottom: 16,
+    zIndex: 1,
+  },
+  missileStats: {
+    flexDirection: 'row',
+    justifyContent: 'space-evenly',
+    paddingHorizontal: 14,
+    paddingTop: 8,
+    gap: 12,
+  },
+  missileStat: {
+    alignItems: 'center',
+    gap: 6,
+    minWidth: 96,
+  },
+  missileValue: {
+    fontSize: 28,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  missileLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.2,
   },
 });

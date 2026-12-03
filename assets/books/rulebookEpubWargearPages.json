@@ -1,0 +1,29 @@
+{
+  "meta": {
+    "source": "docs/rulebook-sections-and-entries.md",
+    "bookId": "rulebook",
+    "format": "epub",
+    "sectionId": "weapons",
+    "pdfCrossCheck": "assets/pdf/Middle Earth Strategy Battle Game.pdf",
+    "note": "Test expectations only. Common kit definitions; missile chart also on 107.",
+    "curatedAt": "2026-12-03"
+  },
+  "entries": {
+    "Spear": 104,
+    "Lance": 106,
+    "Bow": 107,
+    "Crossbow": 107,
+    "Elf bow": 107,
+    "Great bow": 107,
+    "Short bow": 107,
+    "Throwing spear": 107,
+    "Throwing weapon": 106,
+    "Elven Cloak": 109,
+    "Armour": 110,
+    "Heavy armour": 110,
+    "Heavy Dwarf armour": 110,
+    "Mithril armour": 110,
+    "Shield": 110,
+    "Shields": 110
+  }
+}

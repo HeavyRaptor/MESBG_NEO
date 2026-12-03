@@ -422,7 +422,7 @@ type DiskBookPages = {
   pageCount: number;
 };
 
-type BookPages = MemoryBookPages | DiskBookPages;
+export type BookPages = MemoryBookPages | DiskBookPages;
 
 /** In-memory / disk-handle cache keyed by bookId+path. */
 const PAGE_TEXT_CACHE: Record<string, BookPages> = {};
@@ -441,18 +441,22 @@ export function clearBookPageTextCache(bookId?: string) {
   }
 }
 
-async function pageTextAt(source: BookPages, index0: number): Promise<string> {
+export async function pageTextAt(
+  source: BookPages,
+  index0: number,
+): Promise<string> {
   if (source.kind === 'memory') {
     return source.pages[index0] ?? '';
   }
   return bookDocuments.readPdfCachedPage(source.bookId, index0 + 1);
 }
 
-function pageCountOf(source: BookPages): number {
+export function pageCountOf(source: BookPages): number {
   return source.kind === 'memory' ? source.pages.length : source.pageCount;
 }
 
-async function pagesForBook(
+/** Load/cache stripped page text for an imported book (shared by profile + rulebook lookup). */
+export async function pagesForBook(
   bookId: string,
   path: string,
 ): Promise<BookPages | null> {

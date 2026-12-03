@@ -1,0 +1,23 @@
+{
+  "meta": {
+    "source": "docs/rulebook-sections-and-entries.md",
+    "bookId": "rulebook",
+    "format": "epub",
+    "pdfCrossCheck": "assets/pdf/Middle Earth Strategy Battle Game.pdf",
+    "note": "Test expectations only — section start pages for this edition. Runtime locates sections live.",
+    "curatedAt": "2026-12-03"
+  },
+  "entries": {
+    "heroic-actions": 78,
+    "universal-heroic-actions": 80,
+    "specialised-heroic-actions": 82,
+    "weapons": 103,
+    "missile-weapons": 107,
+    "wargear": 108,
+    "using-magical-powers": 113,
+    "magical-powers-list": 116,
+    "special-rules": 122,
+    "active-passive-special-rules": 123,
+    "list-of-special-rules": 124
+  }
+}

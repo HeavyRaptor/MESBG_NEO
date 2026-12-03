@@ -27,6 +27,11 @@ import {
   MIN_PROFILE_SCORE,
 } from '../utils/characterBookLookup';
 import {indexEpub, pathForPage} from '../utils/epubIndex';
+import {
+  lookupRulebookEntry,
+  RULEBOOK_ID,
+  type RulebookEntryKind,
+} from '../utils/rulebookLookup';
 
 const OFFICIAL_CATALOG = bookCatalogJson as BookCatalogEntry[];
 const OFFICIAL_IDS = new Set(OFFICIAL_CATALOG.map(b => b.id));
@@ -99,6 +104,14 @@ interface BookContextType {
   openCharacterBookWithBookHint: (
     name: string,
     bookId: string | null,
+  ) => Promise<void>;
+  /**
+   * Live-locate a common rules-manual entry and open the imported rulebook
+   * at that page (special rule / magical power / heroic action / wargear).
+   */
+  openRulebookEntry: (
+    name: string,
+    kind: RulebookEntryKind,
   ) => Promise<void>;
   isBookImported: (bookId: string) => boolean;
   /** True while any character→book profile lookup is in flight. */
@@ -530,6 +543,61 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
 
   const closeEpubViewer = useCallback(() => setEpubViewer(null), []);
 
+  const openRulebookEntry = useCallback(
+    async (name: string, kind: RulebookEntryKind) => {
+      const trimmed = name.trim();
+      if (!trimmed) {
+        throw new Error('No rule name');
+      }
+      if (!imported[RULEBOOK_ID]) {
+        throw new Error('Rules manual not imported');
+      }
+      beginMatching();
+      try {
+        const hit = await lookupRulebookEntry(trimmed, imported, {
+          kind,
+          allowSoft: true,
+        });
+        if (!hit) {
+          throw new Error('No rulebook page for this entry');
+        }
+        const path = imported[RULEBOOK_ID];
+        const entry = OFFICIAL_CATALOG.find(b => b.id === RULEBOOK_ID);
+        const title = entry?.title ?? 'Rules Manual';
+        if (path.toLowerCase().endsWith('.epub')) {
+          const index = await indexEpub(RULEBOOK_ID, [trimmed]);
+          if (!index) {
+            throw new Error('Could not open EPUB');
+          }
+          if (!pathForPage(index, hit.page)) {
+            throw new Error('EPUB page not found');
+          }
+          setEpubViewer({
+            spine: index.spine,
+            page: hit.page,
+            title,
+            characterName: trimmed,
+            bookId: RULEBOOK_ID,
+            softMatch: hit.confidence === 'soft',
+          });
+          return;
+        }
+        if (path.toLowerCase().endsWith('.pdf')) {
+          await bookDocuments.openStored(RULEBOOK_ID, hit.page, {
+            characterName: trimmed,
+            bookId: RULEBOOK_ID,
+            softMatch: hit.confidence === 'soft',
+          });
+          return;
+        }
+        throw new Error('Unsupported book format');
+      } finally {
+        endMatching();
+      }
+    },
+    [beginMatching, endMatching, imported],
+  );
+
   const openCharacterBook = useCallback(
     async (name: string, overrideRef?: CharacterBookRef | null) => {
       let ref = overrideRef !== undefined ? overrideRef : charCache[name]?.hit;
@@ -785,6 +853,7 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
       resetCharacterBookMatch,
       openCharacterBook,
       openCharacterBookWithBookHint,
+      openRulebookEntry,
       isBookImported,
       isMatchingProfiles,
       epubViewer,
@@ -806,6 +875,7 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
       resetCharacterBookMatch,
       openCharacterBook,
       openCharacterBookWithBookHint,
+      openRulebookEntry,
       isBookImported,
       isMatchingProfiles,
       epubViewer,
