@@ -89,8 +89,8 @@ android {
         applicationId "bobs.armytracker"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 11
-        versionName "4.0.1"
+        versionCode 12
+        versionName "4.0.2"
     }
     signingConfigs {
         debug {

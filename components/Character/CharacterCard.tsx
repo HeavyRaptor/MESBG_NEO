@@ -32,6 +32,9 @@ const SHORT_GUIDE_LABEL: Record<string, string> = {
   'armies-middle-earth': 'Middle-earth',
 };
 
+/** Synthetic tag: every hero can call Universal Heroic Actions (Move/Shoot/Combat). */
+const UNIVERSAL_HEROIC_TAG = 'Universal';
+
 const COMBAT_STATS: {
   key: keyof MesbgCombatProfile | 'wounds';
   label: string;
@@ -88,6 +91,7 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
     officialCatalog,
     isBookImported,
     openRulebookEntry,
+    openRulebookSection,
     imported,
     epubViewer,
   } = useBooks();
@@ -120,9 +124,18 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
     () => findMesbgProfileByName(character.name),
     [character.name],
   );
+  const isHero = profile?.role === 'hero';
+  const heroicActionTags = useMemo(() => {
+    const listed = profile?.heroicActions ?? [];
+    if (!isHero) {
+      return listed;
+    }
+    return [UNIVERSAL_HEROIC_TAG, ...listed];
+  }, [isHero, profile?.heroicActions]);
   const hasRules =
     !!profile &&
-    ((profile.specialRules?.length ?? 0) > 0 ||
+    (isHero ||
+      (profile.specialRules?.length ?? 0) > 0 ||
       (profile.heroicActions?.length ?? 0) > 0 ||
       (profile.wargear?.length ?? 0) > 0);
 
@@ -210,10 +223,7 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
   };
   const rulebookImported = isBookImported('rulebook');
 
-  const openRulebookFromRules = async (
-    item: string,
-    kind: RulebookEntryKind,
-  ) => {
+  const beginRulesBookOpen = () => {
     const path = imported.rulebook ?? '';
     const format: 'epub' | 'pdf' = path.toLowerCase().endsWith('.epub')
       ? 'epub'
@@ -221,12 +231,31 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
     // Hide keyword sheet so the book viewer is fully visible.
     setRulesOpen(false);
     resumeRulesAfterViewer.current = format;
+    return format;
+  };
+
+  const openRulebookFromRules = async (
+    item: string,
+    kind: RulebookEntryKind,
+  ) => {
+    beginRulesBookOpen();
     try {
       await openRulebookEntry(item, kind);
     } catch (err) {
       resumeRulesAfterViewer.current = null;
       setRulesOpen(true);
       console.warn('Open rulebook entry failed', err);
+    }
+  };
+
+  const openUniversalHeroicsFromRules = async () => {
+    beginRulesBookOpen();
+    try {
+      await openRulebookSection('universal-heroic-actions');
+    } catch (err) {
+      resumeRulesAfterViewer.current = null;
+      setRulesOpen(true);
+      console.warn('Open universal heroics failed', err);
     }
   };
 
@@ -298,6 +327,10 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
       return;
     }
     if (!rulebookImported) {
+      return;
+    }
+    if (kind === 'heroic-action' && item === UNIVERSAL_HEROIC_TAG) {
+      openUniversalHeroicsFromRules().catch(() => undefined);
       return;
     }
     openRulebookFromRules(item, kind).catch(() => undefined);
@@ -736,7 +769,7 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
               )}
               {renderRulesSection(
                 'HEROIC ACTIONS',
-                profile?.heroicActions ?? [],
+                heroicActionTags,
                 'heroic-action',
               )}
               {renderRulesSection(

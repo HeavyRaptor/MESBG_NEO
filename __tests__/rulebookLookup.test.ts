@@ -9,6 +9,7 @@ import {pagesForBook} from '../utils/characterBookLookup';
 import {
   locateRulebookSections,
   lookupRulebookEntry,
+  lookupRulebookSection,
   MIN_RULE_SCORE,
   RULEBOOK_ID,
 } from '../utils/rulebookLookup';
@@ -38,6 +39,15 @@ describe('Rulebook section locate (live EPUB)', () => {
       expect(page).toBeDefined();
       expect(Math.abs((page as number) - expected)).toBeLessThanOrEqual(2);
     }
+  });
+
+  it('lookupRulebookSection opens Universal Heroic Actions at p.80', async () => {
+    const hit = await lookupRulebookSection(
+      'universal-heroic-actions',
+      RULEBOOK_IMPORTED,
+    );
+    expect(hit).not.toBeNull();
+    expect(hit!.page).toBe(RULEBOOK_SECTIONS.entries['universal-heroic-actions']);
   });
 });
 

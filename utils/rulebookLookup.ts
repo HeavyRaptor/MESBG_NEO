@@ -382,6 +382,46 @@ export type RulebookLookupOptions = {
 };
 
 /**
+ * Open a rulebook section heading page (e.g. Universal Heroic Actions → p.80).
+ * Spans multiple printed pages for the reader; we land on the section start.
+ */
+export async function lookupRulebookSection(
+  sectionId: RulebookSectionId,
+  imported: Record<string, string>,
+  options?: {sections?: SectionMap},
+): Promise<RulebookLocation | null> {
+  const path = imported[RULEBOOK_ID];
+  if (!path) {
+    return null;
+  }
+  const format = formatFromPath(path);
+  if (!format) {
+    return null;
+  }
+
+  const source = await pagesForBook(RULEBOOK_ID, path);
+  if (!source) {
+    return null;
+  }
+
+  const sections =
+    options?.sections ?? (await locateRulebookSections(source));
+  const page = sections[sectionId];
+  if (page == null) {
+    return null;
+  }
+
+  return {
+    bookId: RULEBOOK_ID,
+    page,
+    format,
+    score: 100,
+    confidence: 'high',
+    sectionId,
+  };
+}
+
+/**
  * Look up a rulebook entry by name in an imported rules manual path.
  * `imported` should include `rulebook` → absolute/local path.
  */

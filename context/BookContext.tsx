@@ -29,8 +29,10 @@ import {
 import {indexEpub, pathForPage} from '../utils/epubIndex';
 import {
   lookupRulebookEntry,
+  lookupRulebookSection,
   RULEBOOK_ID,
   type RulebookEntryKind,
+  type RulebookSectionId,
 } from '../utils/rulebookLookup';
 
 const OFFICIAL_CATALOG = bookCatalogJson as BookCatalogEntry[];
@@ -113,6 +115,8 @@ interface BookContextType {
     name: string,
     kind: RulebookEntryKind,
   ) => Promise<void>;
+  /** Open the rules manual at a known section heading (e.g. universal heroics). */
+  openRulebookSection: (sectionId: RulebookSectionId) => Promise<void>;
   isBookImported: (bookId: string) => boolean;
   /** True while any character→book profile lookup is in flight. */
   isMatchingProfiles: boolean;
@@ -543,6 +547,45 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
 
   const closeEpubViewer = useCallback(() => setEpubViewer(null), []);
 
+  const openRulebookAtPage = useCallback(
+    async (page: number, label: string, softMatch: boolean) => {
+      const path = imported[RULEBOOK_ID];
+      if (!path) {
+        throw new Error('Rules manual not imported');
+      }
+      const entry = OFFICIAL_CATALOG.find(b => b.id === RULEBOOK_ID);
+      const title = entry?.title ?? 'Rules Manual';
+      if (path.toLowerCase().endsWith('.epub')) {
+        const index = await indexEpub(RULEBOOK_ID, [label]);
+        if (!index) {
+          throw new Error('Could not open EPUB');
+        }
+        if (!pathForPage(index, page)) {
+          throw new Error('EPUB page not found');
+        }
+        setEpubViewer({
+          spine: index.spine,
+          page,
+          title,
+          characterName: label,
+          bookId: RULEBOOK_ID,
+          softMatch,
+        });
+        return;
+      }
+      if (path.toLowerCase().endsWith('.pdf')) {
+        await bookDocuments.openStored(RULEBOOK_ID, page, {
+          characterName: label,
+          bookId: RULEBOOK_ID,
+          softMatch,
+        });
+        return;
+      }
+      throw new Error('Unsupported book format');
+    },
+    [imported],
+  );
+
   const openRulebookEntry = useCallback(
     async (name: string, kind: RulebookEntryKind) => {
       const trimmed = name.trim();
@@ -561,41 +604,35 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
         if (!hit) {
           throw new Error('No rulebook page for this entry');
         }
-        const path = imported[RULEBOOK_ID];
-        const entry = OFFICIAL_CATALOG.find(b => b.id === RULEBOOK_ID);
-        const title = entry?.title ?? 'Rules Manual';
-        if (path.toLowerCase().endsWith('.epub')) {
-          const index = await indexEpub(RULEBOOK_ID, [trimmed]);
-          if (!index) {
-            throw new Error('Could not open EPUB');
-          }
-          if (!pathForPage(index, hit.page)) {
-            throw new Error('EPUB page not found');
-          }
-          setEpubViewer({
-            spine: index.spine,
-            page: hit.page,
-            title,
-            characterName: trimmed,
-            bookId: RULEBOOK_ID,
-            softMatch: hit.confidence === 'soft',
-          });
-          return;
-        }
-        if (path.toLowerCase().endsWith('.pdf')) {
-          await bookDocuments.openStored(RULEBOOK_ID, hit.page, {
-            characterName: trimmed,
-            bookId: RULEBOOK_ID,
-            softMatch: hit.confidence === 'soft',
-          });
-          return;
-        }
-        throw new Error('Unsupported book format');
+        await openRulebookAtPage(
+          hit.page,
+          trimmed,
+          hit.confidence === 'soft',
+        );
       } finally {
         endMatching();
       }
     },
-    [beginMatching, endMatching, imported],
+    [beginMatching, endMatching, imported, openRulebookAtPage],
+  );
+
+  const openRulebookSection = useCallback(
+    async (sectionId: RulebookSectionId) => {
+      if (!imported[RULEBOOK_ID]) {
+        throw new Error('Rules manual not imported');
+      }
+      beginMatching();
+      try {
+        const hit = await lookupRulebookSection(sectionId, imported);
+        if (!hit) {
+          throw new Error('No rulebook page for this section');
+        }
+        await openRulebookAtPage(hit.page, sectionId, false);
+      } finally {
+        endMatching();
+      }
+    },
+    [beginMatching, endMatching, imported, openRulebookAtPage],
   );
 
   const openCharacterBook = useCallback(
@@ -854,6 +891,7 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
       openCharacterBook,
       openCharacterBookWithBookHint,
       openRulebookEntry,
+      openRulebookSection,
       isBookImported,
       isMatchingProfiles,
       epubViewer,
@@ -876,6 +914,7 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
       openCharacterBook,
       openCharacterBookWithBookHint,
       openRulebookEntry,
+      openRulebookSection,
       isBookImported,
       isMatchingProfiles,
       epubViewer,
