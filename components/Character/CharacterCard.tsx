@@ -16,6 +16,7 @@ import {useContentLayout} from '../../hooks/useContentLayout';
 import {Character} from '../../types/army';
 import type {MesbgCombatProfile} from '../../types/mesbgProfile';
 import {isCommonSpecialRule} from '../../constants/commonSpecialRules';
+import {isCommonWargear} from '../../constants/commonWargear';
 import {getMissileWeaponStats} from '../../constants/missileWeapons';
 import {ARMY_GUIDE_IDS} from '../../utils/characterBookLookup';
 import {findMesbgProfileByName} from '../../utils/mesbgProfiles';
@@ -140,11 +141,16 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
     }
     return [UNIVERSAL_HEROIC_TAG, ...listed];
   }, [isHero, profile?.heroicActions]);
+  const magicalPowerTags = useMemo(
+    () => (profile?.magicalPowers ?? []).map(p => p.name),
+    [profile?.magicalPowers],
+  );
   const hasRules =
     !!profile &&
     (isHero ||
       (profile.specialRules?.length ?? 0) > 0 ||
       (profile.heroicActions?.length ?? 0) > 0 ||
+      magicalPowerTags.length > 0 ||
       (profile.wargear?.length ?? 0) > 0);
 
   // Resolve / retry book page when the card appears (covers sticky misses +
@@ -323,6 +329,14 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
         setMissileSheet({name: item, ...stats});
         return;
       }
+      // Named relics / companions / unique kit → army-guide profile page.
+      if (!isCommonWargear(item)) {
+        if (!showBook) {
+          return;
+        }
+        openCharacterSheetFromRules().catch(() => undefined);
+        return;
+      }
       if (!rulebookImported) {
         return;
       }
@@ -367,9 +381,14 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
               kind === 'missile' ? getMissileWeaponStats(item) : null;
             const uniqueSpecial =
               kind === 'special-rule' && !isCommonSpecialRule(item);
-            const tappable = uniqueSpecial
-              ? showBook
-              : missile != null || rulebookImported;
+            const uniqueWargear =
+              kind === 'missile' &&
+              missile == null &&
+              !isCommonWargear(item);
+            const tappable =
+              uniqueSpecial || uniqueWargear
+                ? showBook
+                : missile != null || rulebookImported;
             const label = missile
               ? `${item}  ·  ${missile.range} / S${missile.strength}`
               : item;
@@ -815,6 +834,11 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
                 'HEROIC ACTIONS',
                 heroicActionTags,
                 'heroic-action',
+              )}
+              {renderRulesSection(
+                'MAGICAL POWERS',
+                magicalPowerTags,
+                'magical-power',
               )}
               {renderRulesSection(
                 'WARGEAR',

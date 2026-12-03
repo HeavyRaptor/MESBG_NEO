@@ -1,21 +1,32 @@
 #!/usr/bin/env node
 /**
- * Generate assets/mesbg_profiles.json from Now For Wrath data2024.json.
+ * Generate assets/mesbg_profiles.json from a local raw profiles dump.
  *
  * Usage:
  *   node scripts/generate-mesbg-profiles.js
- *   node scripts/generate-mesbg-profiles.js --fetch
+ *   PROFILE_RAW_URL=… node scripts/generate-mesbg-profiles.js --fetch
  *
- * --fetch downloads the latest community dump into scripts/data/data2024.json first.
+ * --fetch downloads into scripts/data/profiles-raw.json (requires PROFILE_RAW_URL).
  */
 const fs = require('fs');
 const path = require('path');
 const https = require('https');
 
 const ROOT = path.resolve(__dirname, '..');
-const RAW_PATH = path.join(__dirname, 'data', 'data2024.json');
+const RAW_PATH = path.join(__dirname, 'data', 'profiles-raw.json');
+/** Legacy local dump path — preferred if present so existing checkouts keep working. */
+const LEGACY_RAW_PATH = path.join(__dirname, 'data', 'data2024.json');
 const OUT_PATH = path.join(ROOT, 'assets', 'mesbg_profiles.json');
-const SOURCE_URL = 'https://nowforwrath.github.io/data2024.json';
+
+function resolveRawPath() {
+  if (fs.existsSync(RAW_PATH)) {
+    return RAW_PATH;
+  }
+  if (fs.existsSync(LEGACY_RAW_PATH)) {
+    return LEGACY_RAW_PATH;
+  }
+  return RAW_PATH;
+}
 
 function fetchToFile(url, dest) {
   return new Promise((resolve, reject) => {
@@ -58,8 +69,50 @@ function slugify(name) {
 }
 
 function displayName(name) {
-  // NF uses backticks around nicknames, e.g. Fredegar `Fatty` Bolger
+  // Raw dump uses backticks around nicknames, e.g. Fredegar `Fatty` Bolger
   return String(name).replace(/`/g, "'");
+}
+
+/**
+ * Local catalog renames vs raw dump names (see git history on
+ * assets/mesbg_profiles.json since first add). Applied after displayName.
+ */
+const NAME_OVERRIDES = {
+  Mumak: 'War Mumak of Harad',
+  'Iron Hills Dwarf Siege Veteran': 'Iron Hills Siege Veteran',
+};
+
+function catalogName(rawName) {
+  const base = displayName(rawName);
+  return NAME_OVERRIDES[base] ?? NAME_OVERRIDES[rawName] ?? base;
+}
+
+function asMagicalPowers(value) {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  const out = [];
+  const seen = new Set();
+  for (const v of value) {
+    if (!v || typeof v !== 'object' || typeof v.name !== 'string') {
+      continue;
+    }
+    const name = displayName(v.name).trim();
+    if (!name || seen.has(name)) {
+      continue;
+    }
+    seen.add(name);
+    const range =
+      typeof v.range === 'number' || typeof v.range === 'string'
+        ? v.range
+        : null;
+    const casting =
+      typeof v.casting === 'number' && Number.isFinite(v.casting)
+        ? v.casting
+        : null;
+    out.push({name, range, casting});
+  }
+  return out;
 }
 
 function asStringList(value) {
@@ -112,7 +165,6 @@ function alignmentFor(factions, factionAlign) {
 }
 
 function mergeProfile(existing, incoming) {
-  // Prefer non-null numeric/profile fields; union list fields.
   const out = {...existing};
   for (const key of ['points', 'wounds', 'might', 'will', 'fate', 'baseSize']) {
     if (out[key] == null && incoming[key] != null) {
@@ -134,8 +186,21 @@ function mergeProfile(existing, incoming) {
   ]) {
     out[key] = Array.from(new Set([...(out[key] || []), ...(incoming[key] || [])]));
   }
+  {
+    const byName = new Map();
+    for (const p of [...(out.magicalPowers || []), ...(incoming.magicalPowers || [])]) {
+      if (p?.name) {
+        byName.set(p.name, p);
+      }
+    }
+    const merged = Array.from(byName.values());
+    if (merged.length) {
+      out.magicalPowers = merged;
+    } else {
+      delete out.magicalPowers;
+    }
+  }
   out.legacy = out.legacy || incoming.legacy;
-  // Prefer hero role over warrior when the same name appears in both lists.
   if (incoming.role === 'hero') {
     out.role = 'hero';
     out.trackable = incoming.trackable;
@@ -144,12 +209,12 @@ function mergeProfile(existing, incoming) {
 }
 
 function toProfile(raw, role, factionAlign) {
-  const name = displayName(raw.name);
+  const name = catalogName(raw.name);
   const factions = asStringList(raw.factions);
   const hideStats = Boolean(raw.hideStats);
   const trackable = role === 'hero' && !hideStats;
 
-  return {
+  const profile = {
     id: slugify(name),
     name,
     role,
@@ -179,16 +244,28 @@ function toProfile(raw, role, factionAlign) {
     race: asStringList(raw.race),
     baseSize: firstBaseSize(raw.baseSize ?? raw.basseSize),
   };
+  const magicalPowers = asMagicalPowers(raw.magicalPowers);
+  if (magicalPowers.length) {
+    profile.magicalPowers = magicalPowers;
+  }
+  return profile;
 }
 
 async function main() {
   const shouldFetch = process.argv.includes('--fetch');
-  if (shouldFetch || !fs.existsSync(RAW_PATH)) {
-    console.log(`Fetching ${SOURCE_URL} …`);
-    await fetchToFile(SOURCE_URL, RAW_PATH);
+  const rawPath = resolveRawPath();
+  if (shouldFetch) {
+    const url = process.env.PROFILE_RAW_URL;
+    if (!url) {
+      throw new Error('PROFILE_RAW_URL is required with --fetch');
+    }
+    console.log('Fetching profile dump …');
+    await fetchToFile(url, RAW_PATH);
+  } else if (!fs.existsSync(rawPath)) {
+    throw new Error(`Missing raw dump at ${rawPath} (or set PROFILE_RAW_URL and pass --fetch)`);
   }
 
-  const raw = JSON.parse(fs.readFileSync(RAW_PATH, 'utf8'));
+  const raw = JSON.parse(fs.readFileSync(shouldFetch ? RAW_PATH : rawPath, 'utf8'));
   const data = raw.data || {};
   const contentVersion = raw.update?.contentVersion || 'unknown';
 
@@ -213,7 +290,6 @@ async function main() {
     }
   };
 
-  // Warriors first, then heroes so hero role/trackable wins on name collision.
   ingest(data.warriors, 'warrior');
   ingest(data.heroes, 'hero');
 
@@ -223,8 +299,6 @@ async function main() {
 
   const catalog = {
     meta: {
-      source: 'Now For Wrath / Tabletop Admiral data2024',
-      sourceUrl: SOURCE_URL,
       contentVersion,
       generatedAt: new Date().toISOString(),
       profileCount: profiles.length,

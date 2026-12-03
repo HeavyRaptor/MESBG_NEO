@@ -1,6 +1,6 @@
 {
   "name": "bobs.armytracker",
-  "version": "4.0.2",
+  "version": "4.1.0",
   "private": true,
   "scripts": {
     "android": "react-native run-android",
@@ -13,7 +13,8 @@
     "test:rulebook": "jest __tests__/rulebookLookup.test.ts --no-coverage",
     "seed:android": "node scripts/seed-android.js",
     "generate:profiles": "node scripts/generate-mesbg-profiles.js",
-    "generate:profiles:fetch": "node scripts/generate-mesbg-profiles.js --fetch"
+    "generate:profiles:fetch": "node scripts/generate-mesbg-profiles.js --fetch",
+    "patch:magical-powers": "node scripts/patch-magical-powers.js"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "^3.1.1",

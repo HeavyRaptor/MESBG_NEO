@@ -1,4 +1,4 @@
-/** App-owned MESBG profile catalog (generated from Now For Wrath). */
+/** App-owned MESBG profile catalog. */
 
 export type MesbgProfileRole = 'hero' | 'warrior';
 
@@ -14,6 +14,13 @@ export type MesbgCombatProfile = {
   attacks: number | null;
   courage: number | null;
   intelligence: number | null;
+};
+
+/** Magical power (name for rulebook lookup; range/casting for UI). */
+export type MesbgMagicalPower = {
+  name: string;
+  range: string | number | null;
+  casting: number | null;
 };
 
 export type MesbgProfile = {
@@ -37,6 +44,7 @@ export type MesbgProfile = {
   factions: string[];
   heroicActions: string[];
   specialRules: string[];
+  magicalPowers?: MesbgMagicalPower[];
   wargear: string[];
   unitType: string[];
   race: string[];
@@ -45,12 +53,11 @@ export type MesbgProfile = {
 
 export type MesbgProfileCatalog = {
   meta: {
-    source: string;
-    sourceUrl: string;
     contentVersion: string;
     generatedAt: string;
     profileCount: number;
     trackableCount: number;
+    magicalPowersUpdatedAt?: string;
   };
   profiles: MesbgProfile[];
 };

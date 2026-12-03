@@ -1,11 +1,10 @@
 {
   "meta": {
-    "source": "Now For Wrath / Tabletop Admiral data2024",
-    "sourceUrl": "https://nowforwrath.github.io/data2024.json",
     "contentVersion": "2026.11.27.00",
     "generatedAt": "2026-12-02T20:03:08.320Z",
     "profileCount": 548,
-    "trackableCount": 388
+    "trackableCount": 388,
+    "magicalPowersUpdatedAt": "2026-12-03T15:01:57.018Z"
   },
   "profiles": [
     {
@@ -434,7 +433,24 @@
       "race": [
         "Orc"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Instill Fear",
+          "range": "Self",
+          "casting": 3
+        },
+        {
+          "name": "Drain Courage",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Wither",
+          "range": 12,
+          "casting": 4
+        }
+      ]
     },
     {
       "id": "angmar-orc-warrior",
@@ -882,7 +898,19 @@
       "race": [
         "Elf"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Renew",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Wrath of Bruinen",
+          "range": 3,
+          "casting": 4
+        }
+      ]
     },
     {
       "id": "ashrak",
@@ -930,7 +958,19 @@
       "race": [
         "Goblin"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Fury (Spider)",
+          "range": "Self",
+          "casting": 3
+        },
+        {
+          "name": "Compel",
+          "range": 12,
+          "casting": 4
+        }
+      ]
     },
     {
       "id": "axeman-of-lossarnach",
@@ -1536,7 +1576,14 @@
       "race": [
         "Spirit"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Paralyse",
+          "range": 6,
+          "casting": 3
+        }
+      ]
     },
     {
       "id": "bat-swarm",
@@ -3214,7 +3261,29 @@
       "race": [
         "Man"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Bladewrath",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Fury (Easterling)",
+          "range": "Self",
+          "casting": 3
+        },
+        {
+          "name": "Enchant Blades",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Tremor",
+          "range": "Self",
+          "casting": 5
+        }
+      ]
     },
     {
       "id": "buhrdur-hill-troll-chieftain",
@@ -3861,7 +3930,29 @@
       "race": [
         "Elf"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Aura of Dismay",
+          "range": "Self",
+          "casting": 4
+        },
+        {
+          "name": "Enchant Blades",
+          "range": 6,
+          "casting": 4
+        },
+        {
+          "name": "Writhing Vines",
+          "range": "Self",
+          "casting": 4
+        }
+      ]
     },
     {
       "id": "cirdan-of-the-grey-havens",
@@ -3910,7 +4001,34 @@
       "race": [
         "Elf"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Fog of Disarray",
+          "range": null,
+          "casting": 3
+        },
+        {
+          "name": "Blessing of the Valar",
+          "range": 6,
+          "casting": 4
+        },
+        {
+          "name": "Call Winds",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Enchant Blades",
+          "range": 6,
+          "casting": 4
+        },
+        {
+          "name": "Aura of Dismay",
+          "range": null,
+          "casting": 5
+        }
+      ]
     },
     {
       "id": "cirion-lieutenant-of-amon-barad",
@@ -5243,7 +5361,24 @@
       "race": [
         "Goblin"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Enrage Beast",
+          "range": 6,
+          "casting": 3
+        },
+        {
+          "name": "Fury (Beast)",
+          "range": "Self",
+          "casting": 3
+        },
+        {
+          "name": "Writhing Vines",
+          "range": "Self",
+          "casting": 4
+        }
+      ]
     },
     {
       "id": "duinhir-lord-of-the-blackroot-vale",
@@ -6347,7 +6482,24 @@
       "race": [
         "Man"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Bladewrath",
+          "range": 6,
+          "casting": 3
+        },
+        {
+          "name": "Fury (Easterling)",
+          "range": "Self",
+          "casting": 3
+        },
+        {
+          "name": "Enchant Blades",
+          "range": 6,
+          "casting": 4
+        }
+      ]
     },
     {
       "id": "easterling-warrior",
@@ -6656,7 +6808,19 @@
       "race": [
         "Elf"
       ],
-      "baseSize": null
+      "baseSize": null,
+      "magicalPowers": [
+        {
+          "name": "Wrath of Bruinen",
+          "range": 3,
+          "casting": 4
+        },
+        {
+          "name": "Renew",
+          "range": 12,
+          "casting": 3
+        }
+      ]
     },
     {
       "id": "ent",
@@ -8279,7 +8443,24 @@
       "race": [
         "Elf"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Fortify Spirit",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Banishment",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Instill Fear",
+          "range": "Self",
+          "casting": 4
+        }
+      ]
     },
     {
       "id": "galadriel-lady-of-lothlorien",
@@ -8328,7 +8509,39 @@
       "race": [
         "Elf"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Compel",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Blessing of the Valar",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Blinding Light",
+          "range": null,
+          "casting": 4
+        },
+        {
+          "name": "Fog of Disarray",
+          "range": null,
+          "casting": 4
+        },
+        {
+          "name": "Foil Magic",
+          "range": 12,
+          "casting": 4
+        }
+      ]
     },
     {
       "id": "gamling-captain-of-rohan",
@@ -8435,7 +8648,49 @@
       "race": [
         "Wizard"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Protection of the Valar",
+          "range": 6,
+          "casting": 3
+        },
+        {
+          "name": "Terrifying Aura",
+          "range": "Self",
+          "casting": 3
+        },
+        {
+          "name": "Blinding Light",
+          "range": "Self",
+          "casting": 4
+        },
+        {
+          "name": "Strengthen Will",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Collapse Rocks",
+          "range": 12,
+          "casting": 5
+        },
+        {
+          "name": "Foil Magic",
+          "range": 12,
+          "casting": 5
+        },
+        {
+          "name": "Sorcerous Blast",
+          "range": 12,
+          "casting": 5
+        }
+      ]
     },
     {
       "id": "gandalf-the-grey-thorins-company",
@@ -8482,7 +8737,49 @@
       "race": [
         "Wizard"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Protection of the Valar",
+          "range": 6,
+          "casting": 3
+        },
+        {
+          "name": "Terrifying Aura",
+          "range": "Self",
+          "casting": 3
+        },
+        {
+          "name": "Blinding Light",
+          "range": "Self",
+          "casting": 4
+        },
+        {
+          "name": "Strengthen Will",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Collapse Rocks",
+          "range": 12,
+          "casting": 5
+        },
+        {
+          "name": "Foil Magic",
+          "range": 12,
+          "casting": 5
+        },
+        {
+          "name": "Sorcerous Blast",
+          "range": 12,
+          "casting": 5
+        }
+      ]
     },
     {
       "id": "gandalf-the-white",
@@ -8532,7 +8829,54 @@
       "race": [
         "Wizard"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Blinding Light",
+          "range": "Self",
+          "casting": 3
+        },
+        {
+          "name": "Terrifying Aura",
+          "range": "Self",
+          "casting": 3
+        },
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Foil Magic",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Fortify Spirit",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Strengthen Will",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Banishment",
+          "range": 12,
+          "casting": 5
+        },
+        {
+          "name": "Sorcerous Blast",
+          "range": 12,
+          "casting": 5
+        },
+        {
+          "name": "Your Staff is Broken",
+          "range": 12,
+          "casting": 5
+        }
+      ]
     },
     {
       "id": "general-targg",
@@ -8734,7 +9078,19 @@
       "race": [
         "Elf"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Immobilise",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Writhing Vines",
+          "range": "Self",
+          "casting": 4
+        }
+      ]
     },
     {
       "id": "gimli-son-of-gloin",
@@ -13046,7 +13402,24 @@
       "race": [
         "Orc"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Fury (Isengard Orc)",
+          "range": "Self",
+          "casting": 3
+        },
+        {
+          "name": "Enrage Beast",
+          "range": 6,
+          "casting": 4
+        },
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 5
+        }
+      ]
     },
     {
       "id": "isengard-orc-warrior",
@@ -13313,7 +13686,19 @@
       "race": [
         "Orc"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Flameburst",
+          "range": 6,
+          "casting": 3
+        },
+        {
+          "name": "Fury (Mordor Orc)",
+          "range": "Self",
+          "casting": 3
+        }
+      ]
     },
     {
       "id": "khamul-the-easterling",
@@ -13367,7 +13752,39 @@
         "Spirit",
         "Ringwraith"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Bladewrath",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Compel",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Drain Courage",
+          "range": 12,
+          "casting": 5
+        },
+        {
+          "name": "Black Dart",
+          "range": 6,
+          "casting": 6
+        },
+        {
+          "name": "Instill Fear",
+          "range": "Self",
+          "casting": 6
+        }
+      ]
     },
     {
       "id": "khandish-charioteer",
@@ -14762,7 +15179,19 @@
       "race": [
         "Elf"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Foil Magic",
+          "range": 6,
+          "casting": 4
+        },
+        {
+          "name": "Renew",
+          "range": 6,
+          "casting": 4
+        }
+      ]
     },
     {
       "id": "lobelia-sackville-baggins",
@@ -14945,7 +15374,24 @@
       "race": [
         "Elf"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Call Winds",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Enchant Blades",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Writhing Vines",
+          "range": "Self",
+          "casting": 4
+        }
+      ]
     },
     {
       "id": "lothlorien-warrior",
@@ -16384,7 +16830,24 @@
       "race": [
         "Orc"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Fury (Mordor Orc)",
+          "range": "Self",
+          "casting": 3
+        },
+        {
+          "name": "Curse",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 5
+        }
+      ]
     },
     {
       "id": "mordor-orc-siege-crew",
@@ -17216,7 +17679,19 @@
       "race": [
         "Goblin"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Collapse Rocks",
+          "range": 6,
+          "casting": 4
+        },
+        {
+          "name": "Tremor",
+          "range": "Self",
+          "casting": 5
+        }
+      ]
     },
     {
       "id": "moria-blackshield-warrior",
@@ -17481,7 +17956,24 @@
       "race": [
         "Goblin"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Fury (Moria Goblin)",
+          "range": "Self",
+          "casting": 3
+        },
+        {
+          "name": "Instill Fear",
+          "range": "Self",
+          "casting": 4
+        },
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 5
+        }
+      ]
     },
     {
       "id": "moria-goblin-warrior",
@@ -17707,7 +18199,24 @@
       "race": [
         "Orc"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Drain Courage",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Wither",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 4
+        }
+      ]
     },
     {
       "id": "narzug-hunter-orc-captain",
@@ -19272,7 +19781,44 @@
       "race": [
         "Wizard"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Panic Steed",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Terrifying Aura",
+          "range": null,
+          "casting": 3
+        },
+        {
+          "name": "Renew",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Aura of Dismay",
+          "range": null,
+          "casting": 5
+        },
+        {
+          "name": "Nature's Wrath",
+          "range": 3,
+          "casting": 5
+        },
+        {
+          "name": "Writhing Vines",
+          "range": null,
+          "casting": 5
+        }
+      ]
     },
     {
       "id": "ranger-of-arnor",
@@ -19667,7 +20213,34 @@
         "Spirit",
         "Ringwraith"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Compel",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Drain Courage",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Black Dart",
+          "range": 6,
+          "casting": 5
+        },
+        {
+          "name": "Instill Fear",
+          "range": "Self",
+          "casting": 6
+        }
+      ]
     },
     {
       "id": "ringwraith-b",
@@ -19716,7 +20289,34 @@
         "Spirit",
         "Ringwraith"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Compel",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Drain Courage",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Black Dart",
+          "range": 6,
+          "casting": 5
+        },
+        {
+          "name": "Instill Fear",
+          "range": "Self",
+          "casting": 6
+        }
+      ]
     },
     {
       "id": "ringwraith-c",
@@ -19766,7 +20366,34 @@
         "Spirit",
         "Ringwraith"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Compel",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Drain Courage",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Black Dart",
+          "range": 6,
+          "casting": 5
+        },
+        {
+          "name": "Instill Fear",
+          "range": "Self",
+          "casting": 6
+        }
+      ]
     },
     {
       "id": "rivendell-captain",
@@ -19907,7 +20534,24 @@
       "race": [
         "Elf"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Call Winds",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Foil Magic",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Strengthen Will",
+          "range": 12,
+          "casting": 3
+        }
+      ]
     },
     {
       "id": "rivendell-warrior",
@@ -20603,7 +21247,49 @@
       "race": [
         "Wizard"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Compel",
+          "range": 18,
+          "casting": 3
+        },
+        {
+          "name": "Terrifying Aura",
+          "range": "Self",
+          "casting": 3
+        },
+        {
+          "name": "Transfix",
+          "range": 18,
+          "casting": 3
+        },
+        {
+          "name": "Curse",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Foil Magic",
+          "range": 18,
+          "casting": 4
+        },
+        {
+          "name": "Aura of Dismay",
+          "range": "Self",
+          "casting": 5
+        },
+        {
+          "name": "Flameburst",
+          "range": 12,
+          "casting": 5
+        },
+        {
+          "name": "Sorcerous Blast",
+          "range": 12,
+          "casting": 5
+        }
+      ]
     },
     {
       "id": "saruman-the-white",
@@ -20651,7 +21337,44 @@
       "race": [
         "Wizard"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Compel",
+          "range": 18,
+          "casting": 3
+        },
+        {
+          "name": "Fog of Disarray",
+          "range": null,
+          "casting": 3
+        },
+        {
+          "name": "Protection of the Valar",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Terrifying Aura",
+          "range": "Self",
+          "casting": 3
+        },
+        {
+          "name": "Transfix",
+          "range": 18,
+          "casting": 3
+        },
+        {
+          "name": "Foil Magic",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Sorcerous Blast",
+          "range": 12,
+          "casting": 5
+        }
+      ]
     },
     {
       "id": "sauron-the-necromancer",
@@ -20705,7 +21428,54 @@
       "race": [
         "Spirit"
       ],
-      "baseSize": "40mm"
+      "baseSize": "40mm",
+      "magicalPowers": [
+        {
+          "name": "Compel",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Drain Courage",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Curse",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Fog of Disarray",
+          "range": null,
+          "casting": 4
+        },
+        {
+          "name": "Instill Fear",
+          "range": null,
+          "casting": 4
+        },
+        {
+          "name": "Wither",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Chill Soul",
+          "range": 12,
+          "casting": 5
+        },
+        {
+          "name": "Your Staff is Broken",
+          "range": 12,
+          "casting": 5
+        }
+      ]
     },
     {
       "id": "serpent-guard",
@@ -21008,7 +21778,24 @@
       "race": [
         "Wizard"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Compel",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Terrifying Aura",
+          "range": "Self",
+          "casting": 3
+        },
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 3
+        }
+      ]
     },
     {
       "id": "sharkey-worm",
@@ -21294,7 +22081,24 @@
       "race": [
         "Dragon"
       ],
-      "baseSize": "231x133mm Oval"
+      "baseSize": "231x133mm Oval",
+      "magicalPowers": [
+        {
+          "name": "Compel",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Foil Magic",
+          "range": 12,
+          "casting": 5
+        }
+      ]
     },
     {
       "id": "smeagol",
@@ -21780,7 +22584,39 @@
         "Spirit",
         "Ringwraith"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Compel",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Drain Courage",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Black Dart",
+          "range": 6,
+          "casting": 4
+        },
+        {
+          "name": "Panic Steed",
+          "range": 12,
+          "casting": 5
+        },
+        {
+          "name": "Instill Fear",
+          "range": "Self",
+          "casting": 6
+        }
+      ]
     },
     {
       "id": "the-dark-lord-sauron",
@@ -21836,7 +22672,39 @@
       "race": [
         "Spirit"
       ],
-      "baseSize": "40mm"
+      "baseSize": "40mm",
+      "magicalPowers": [
+        {
+          "name": "Compel",
+          "range": 18,
+          "casting": 3
+        },
+        {
+          "name": "Fog of Disarray",
+          "range": "Self",
+          "casting": 3
+        },
+        {
+          "name": "Transfix",
+          "range": 18,
+          "casting": 3
+        },
+        {
+          "name": "Chill Soul",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Drain Courage",
+          "range": 18,
+          "casting": 4
+        },
+        {
+          "name": "Instill Fear",
+          "range": "Self",
+          "casting": 5
+        }
+      ]
     },
     {
       "id": "the-dark-marshal",
@@ -21886,7 +22754,39 @@
         "Spirit",
         "Ringwraith"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Aura of Command",
+          "range": "Self",
+          "casting": 3
+        },
+        {
+          "name": "Compel",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Drain Courage",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Black Dart",
+          "range": 6,
+          "casting": 5
+        },
+        {
+          "name": "Instill Fear",
+          "range": "Self",
+          "casting": 6
+        }
+      ]
     },
     {
       "id": "the-dragon-emperor-of-rhun",
@@ -21991,7 +22891,39 @@
         "Spirit",
         "Ringwraith"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Compel",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Curse",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Drain Courage",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Black Dart",
+          "range": 6,
+          "casting": 5
+        },
+        {
+          "name": "Instill Fear",
+          "range": "Self",
+          "casting": 6
+        }
+      ]
     },
     {
       "id": "the-gatekeeper-of-bree",
@@ -22336,7 +23268,39 @@
         "Spirit",
         "Ringwraith"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Compel",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Drain Courage",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Black Dart",
+          "range": 6,
+          "casting": 4
+        },
+        {
+          "name": "Enchant Blades",
+          "range": 12,
+          "casting": 5
+        },
+        {
+          "name": "Instill Fear",
+          "range": "Self",
+          "casting": 6
+        }
+      ]
     },
     {
       "id": "the-mouth-of-sauron",
@@ -22385,7 +23349,24 @@
       "race": [
         "Man"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Drain Courage",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Curse",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 4
+        }
+      ]
     },
     {
       "id": "the-shadow-lord",
@@ -22435,7 +23416,39 @@
         "Spirit",
         "Ringwraith"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Compel",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Fog of Disarray",
+          "range": "Self",
+          "casting": 3
+        },
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Drain Courage",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Black Dart",
+          "range": 6,
+          "casting": 5
+        },
+        {
+          "name": "Instill Fear",
+          "range": "Self",
+          "casting": 6
+        }
+      ]
     },
     {
       "id": "the-shadow-of-rhudaur",
@@ -22485,7 +23498,29 @@
       "race": [
         "Spirit"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Drain Courage",
+          "range": 6,
+          "casting": 3
+        },
+        {
+          "name": "Fog of Disarray",
+          "range": "Self",
+          "casting": 3
+        },
+        {
+          "name": "Curse",
+          "range": 6,
+          "casting": 4
+        },
+        {
+          "name": "Wither",
+          "range": 6,
+          "casting": 5
+        }
+      ]
     },
     {
       "id": "the-spider-queen",
@@ -22590,7 +23625,39 @@
         "Spirit",
         "Ringwraith"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Compel",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Drain Courage",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Black Dart",
+          "range": 6,
+          "casting": 5
+        },
+        {
+          "name": "Wither",
+          "range": 12,
+          "casting": 5
+        },
+        {
+          "name": "Instill Fear",
+          "range": "Self",
+          "casting": 6
+        }
+      ]
     },
     {
       "id": "the-undying",
@@ -22641,7 +23708,39 @@
         "Spirit",
         "Ringwraith"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Compel",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Drain Courage",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Foil Magic",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Black Dart",
+          "range": 6,
+          "casting": 5
+        },
+        {
+          "name": "Instill Fear",
+          "range": "Self",
+          "casting": 6
+        }
+      ]
     },
     {
       "id": "the-watcher-in-the-water",
@@ -22793,7 +23892,44 @@
         "Spirit",
         "Ringwraith"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Compel",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Drain Courage",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Enchant Blades",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Black Dart",
+          "range": 6,
+          "casting": 5
+        },
+        {
+          "name": "Instill Fear",
+          "range": "Self",
+          "casting": 5
+        },
+        {
+          "name": "Your Staff is Broken",
+          "range": 12,
+          "casting": 5
+        }
+      ]
     },
     {
       "id": "the-witch-king-of-angmar-b",
@@ -22847,7 +23983,44 @@
         "Spirit",
         "Ringwraith"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Compel",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Drain Courage",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Enchant Blades",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Black Dart",
+          "range": 6,
+          "casting": 5
+        },
+        {
+          "name": "Instill Fear",
+          "range": "Self",
+          "casting": 5
+        },
+        {
+          "name": "Your Staff is Broken",
+          "range": 12,
+          "casting": 5
+        }
+      ]
     },
     {
       "id": "the-witch-king-of-angmar-c",
@@ -22902,7 +24075,44 @@
         "Spirit",
         "Ringwraith"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Compel",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 3
+        },
+        {
+          "name": "Drain Courage",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Enchant Blades",
+          "range": 12,
+          "casting": 4
+        },
+        {
+          "name": "Black Dart",
+          "range": 6,
+          "casting": 5
+        },
+        {
+          "name": "Instill Fear",
+          "range": "Self",
+          "casting": 5
+        },
+        {
+          "name": "Your Staff is Broken",
+          "range": 12,
+          "casting": 5
+        }
+      ]
     },
     {
       "id": "theoden-king-of-rohan",
@@ -24114,7 +25324,24 @@
       "race": [
         "Uruk-hai"
       ],
-      "baseSize": "25mm"
+      "baseSize": "25mm",
+      "magicalPowers": [
+        {
+          "name": "Fury (Isengard Uruk-hai)",
+          "range": "Self",
+          "casting": 3
+        },
+        {
+          "name": "Bladewrath",
+          "range": 6,
+          "casting": 4
+        },
+        {
+          "name": "Transfix",
+          "range": 12,
+          "casting": 5
+        }
+      ]
     },
     {
       "id": "uruk-hai-siege-veteran",
