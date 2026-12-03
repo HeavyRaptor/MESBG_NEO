@@ -1,11 +1,15 @@
 import React from 'react';
 import {Pressable, StyleSheet, View} from 'react-native';
 import {Text, useTheme} from 'react-native-paper';
+import {NOTHING_RED} from '../../constants/nothingTheme';
 
 interface CompactStatCounterProps {
   label: string;
   value: number;
+  /** Starting value — when value is above this, the number is muted grey. */
   maxValue?: number;
+  /** When true and value is 0, the number uses the red accent (wounds). */
+  accentWhenZero?: boolean;
   onIncrement?: () => void;
   onDecrement?: () => void;
 }
@@ -14,12 +18,20 @@ export const CompactStatCounter: React.FC<CompactStatCounterProps> = ({
   label,
   value,
   maxValue,
+  accentWhenZero = false,
   onIncrement,
   onDecrement,
 }) => {
   const theme = useTheme();
-  const canIncrement = !maxValue || value < maxValue;
   const canDecrement = value > 0;
+  const overMax = maxValue != null && value > maxValue;
+  const zeroAccent = accentWhenZero && value === 0;
+
+  const valueColor = zeroAccent
+    ? NOTHING_RED
+    : overMax
+      ? theme.colors.onSurfaceVariant
+      : theme.colors.onSurface;
 
   return (
     <View style={styles.container}>
@@ -33,19 +45,15 @@ export const CompactStatCounter: React.FC<CompactStatCounterProps> = ({
         ]}>
         <Pressable
           onPress={onIncrement}
-          disabled={!canIncrement}
           style={({pressed}) => [
             styles.arrowButton,
-            pressed && canIncrement && styles.pressed,
-            {opacity: canIncrement ? 1 : 0.3},
+            pressed && styles.pressed,
           ]}>
           <Text style={[styles.arrow, {color: theme.colors.onSurface}]}>▲</Text>
         </Pressable>
 
         <View style={styles.valueContainer}>
-          <Text style={[styles.value, {color: theme.colors.onSurface}]}>
-            {value}
-          </Text>
+          <Text style={[styles.value, {color: valueColor}]}>{value}</Text>
         </View>
 
         <Pressable

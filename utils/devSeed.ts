@@ -104,6 +104,16 @@ const evilHeroes: SeedHero[] = [
   },
 ];
 
+function withInitialMax(h: SeedHero): Character {
+  return {
+    ...h,
+    maxWounds: h.maxWounds ?? h.wounds,
+    maxMight: h.maxMight ?? h.might,
+    maxWill: h.maxWill ?? h.will,
+    maxFate: h.maxFate ?? h.fate,
+  };
+}
+
 /** Demo armies + heroes for local/simulator testing. DEV only. */
 export function createDemoSeed(): AppData {
   return {
@@ -124,8 +134,8 @@ export function createDemoSeed(): AppData {
       },
     },
     characters: {
-      good: goodHeroes.map(h => ({...h})),
-      evil: evilHeroes.map(h => ({...h})),
+      good: goodHeroes.map(withInitialMax),
+      evil: evilHeroes.map(withInitialMax),
     },
   };
 }

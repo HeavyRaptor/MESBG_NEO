@@ -145,13 +145,21 @@ export const CharacterProvider: React.FC<{
       will?: number,
       fate?: number,
     ) => {
+      const w = wounds ?? 0;
+      const m = might ?? 0;
+      const wi = will ?? 0;
+      const f = fate ?? 0;
       const newCharacter: Character = {
         id: uuidv4(),
         name,
-        wounds: wounds ?? 0,
-        might: might ?? 0,
-        will: will ?? 0,
-        fate: fate ?? 0,
+        wounds: w,
+        might: m,
+        will: wi,
+        fate: f,
+        maxWounds: w,
+        maxMight: m,
+        maxWill: wi,
+        maxFate: f,
       };
       updateActiveList(list => [...list, newCharacter]);
     },

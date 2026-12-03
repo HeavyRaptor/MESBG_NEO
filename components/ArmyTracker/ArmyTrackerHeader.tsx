@@ -7,6 +7,11 @@ import {useBooks} from '../../context/BookContext';
 import {useContentLayout} from '../../hooks/useContentLayout';
 import {NothingSpinner} from '../ui/NothingSpinner';
 
+const CHIP_SQUARE = 32;
+const CHIP_GAP = 6;
+/** Same footprint as two chip squares + one gap (− / + cluster). */
+const EDIT_CHIP_WIDTH = CHIP_SQUARE * 2 + CHIP_GAP;
+
 export const ArmyTrackerHeader: React.FC = () => {
   const {
     activeFaction: faction,
@@ -93,17 +98,20 @@ export const ArmyTrackerHeader: React.FC = () => {
     onPress,
     disabled,
     accent,
+    width,
   }: {
     label: string;
     onPress: () => void;
     disabled?: boolean;
     accent?: boolean;
+    width?: number;
   }) => (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       style={({pressed}) => [
         styles.chip,
+        width != null && {width, paddingHorizontal: 0},
         {
           borderColor: accent ? NOTHING_RED : theme.colors.outline,
           opacity: disabled ? 0.35 : pressed ? 0.7 : 1,
@@ -190,29 +198,30 @@ export const ArmyTrackerHeader: React.FC = () => {
         </View>
 
         <View style={styles.phoneControlsRow}>
-          <View style={styles.phoneUnitsControls}>
+          <Text
+            style={[
+              styles.phoneUnitsLabel,
+              {color: theme.colors.onSurfaceVariant},
+            ]}>
+            UNITS LOST
+          </Text>
+          <View style={styles.phoneEditCluster}>
+            {isMatchingProfiles ? <NothingSpinner accent /> : null}
             <ChipButton
               label="−"
+              width={CHIP_SQUARE}
               onPress={() => recordUnitLoss(faction, -1)}
               disabled={army.unitsLost === 0}
             />
             <ChipButton
               label="+"
+              width={CHIP_SQUARE}
               onPress={() => recordUnitLoss(faction, 1)}
               disabled={army.unitsLost >= army.totalSize}
             />
-            <Text
-              style={[
-                styles.phoneUnitsLabel,
-                {color: theme.colors.onSurfaceVariant},
-              ]}>
-              UNITS LOST
-            </Text>
-          </View>
-          <View style={styles.phoneEditCluster}>
-            {isMatchingProfiles ? <NothingSpinner accent /> : null}
             <ChipButton
               label={showSizeInput ? 'DONE' : 'EDIT'}
+              width={EDIT_CHIP_WIDTH}
               onPress={() => setShowSizeInput(!showSizeInput)}
               accent
             />
@@ -273,16 +282,19 @@ export const ArmyTrackerHeader: React.FC = () => {
           {isMatchingProfiles ? <NothingSpinner accent /> : null}
           <ChipButton
             label="−"
+            width={CHIP_SQUARE}
             onPress={() => recordUnitLoss(faction, -1)}
             disabled={army.unitsLost === 0}
           />
           <ChipButton
             label="+"
+            width={CHIP_SQUARE}
             onPress={() => recordUnitLoss(faction, 1)}
             disabled={army.unitsLost >= army.totalSize}
           />
           <ChipButton
             label={showSizeInput ? 'DONE' : 'EDIT'}
+            width={EDIT_CHIP_WIDTH}
             onPress={() => setShowSizeInput(!showSizeInput)}
             accent
           />
@@ -328,8 +340,8 @@ const styles = StyleSheet.create({
   },
   chip: {
     borderWidth: 1,
-    minWidth: 32,
-    height: 32,
+    minWidth: CHIP_SQUARE,
+    height: CHIP_SQUARE,
     paddingHorizontal: 8,
     alignItems: 'center',
     justifyContent: 'center',
@@ -401,22 +413,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  phoneUnitsControls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    flex: 1,
-  },
   phoneUnitsLabel: {
+    flex: 1,
     fontSize: 10,
     letterSpacing: 1,
     fontWeight: '600',
-    marginLeft: 4,
+    textAlign: 'left',
   },
   phoneEditCluster: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: CHIP_GAP,
+    flexShrink: 0,
   },
 
   // Tablet — dense strip (one shared 32px band; label beside value)
@@ -469,7 +477,7 @@ const styles = StyleSheet.create({
   actions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: CHIP_GAP,
     flexShrink: 0,
     height: 32,
   },

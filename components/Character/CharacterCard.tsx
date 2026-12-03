@@ -25,6 +25,11 @@ import {CompactStatCounter} from './CompactStatCounter';
 const BOOK_MENU_WIDTH = 184;
 /** pt below the ? control (phone needs a touch more clearance). */
 const BOOK_MENU_OFFSET_Y = {tablet: -6, phone: 19} as const;
+/** Same footprint as ↑ + gap + ↓ + gap + × so the book `i` does not shift on flip. */
+const ACTION_SQUARE = 32;
+/** Match phone army-tracker chip gap so i↑↓× and −+EDIT share total width. */
+const ACTION_GAP = 6;
+const RULES_ACTION_WIDTH = ACTION_SQUARE * 3 + ACTION_GAP * 2;
 
 const SHORT_GUIDE_LABEL: Record<string, string> = {
   'armies-lotr': 'Lord of the Rings',
@@ -84,6 +89,7 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
     useCharacters();
   const {
     canOpenCharacter,
+    hasBookLookupMiss,
     getCachedRef,
     openCharacterBook,
     openCharacterBookWithBookHint,
@@ -96,9 +102,11 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
     epubViewer,
   } = useBooks();
   const showBook = canOpenCharacter(character.name);
+  const bookMiss = hasBookLookupMiss(character.name);
+  const showBookControl = showBook || bookMiss;
   const cachedRef = getCachedRef(character.name);
   // Only explicit soft confidence shows `?`. User SET → confidence high → `i`,
-  // even when the underlying algo score is still low.
+  // even when the underlying algo score is still low. Failed hint → red `!`.
   const isSoft = cachedRef?.confidence === 'soft';
   const [bookMenuOpen, setBookMenuOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -150,11 +158,13 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
     onPress,
     disabled,
     danger,
+    width,
   }: {
     label: string;
     onPress: () => void;
     disabled?: boolean;
     danger?: boolean;
+    width?: number;
   }) => (
     <Pressable
       onPress={e => {
@@ -164,6 +174,7 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
       disabled={disabled}
       style={({pressed}) => [
         styles.action,
+        width != null && {width, paddingHorizontal: 0},
         {
           borderColor: danger ? NOTHING_RED : theme.colors.outline,
           opacity: disabled ? 0.3 : pressed ? 0.65 : 1,
@@ -434,19 +445,21 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
                   {profile.points}pts
                 </Text>
               ) : null}
-              {showBook ? (
+              {showBookControl ? (
                 <Pressable
                   ref={softBtnRef}
                   collapsable={false}
                   accessibilityRole="button"
                   accessibilityLabel={
-                    isSoft
-                      ? 'Guess character profile book'
-                      : 'Open character profile'
+                    bookMiss
+                      ? 'Retry character profile book'
+                      : isSoft
+                        ? 'Guess character profile book'
+                        : 'Open character profile'
                   }
                   onPress={e => {
                     e.stopPropagation?.();
-                    if (isSoft) {
+                    if (bookMiss || isSoft) {
                       openBookMenu();
                       return;
                     }
@@ -458,11 +471,18 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
                     styles.action,
                     styles.infoBtn,
                     {
-                      borderColor: theme.colors.outline,
+                      borderColor: bookMiss
+                        ? NOTHING_RED
+                        : theme.colors.outline,
                       opacity: pressed ? 0.65 : 1,
                     },
                   ]}>
-                  {isSoft ? (
+                  {bookMiss ? (
+                    <Text
+                      style={[styles.softGlyph, {color: NOTHING_RED}]}>
+                      !
+                    </Text>
+                  ) : isSoft ? (
                     <Text
                       style={[
                         styles.softGlyph,
@@ -504,25 +524,45 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
                 </Pressable>
               ) : null}
               {flipped && hasRules ? (
-                <Action label="RULES" onPress={() => setRulesOpen(true)} />
+                <Action
+                  label="RULES"
+                  width={RULES_ACTION_WIDTH}
+                  onPress={() => setRulesOpen(true)}
+                />
               ) : null}
               {!flipped ? (
                 <>
                   <Action
                     label="↑"
+                    width={ACTION_SQUARE}
                     onPress={() => onMoveUp?.()}
                     disabled={isFirst}
                   />
                   <Action
                     label="↓"
+                    width={ACTION_SQUARE}
                     onPress={() => onMoveDown?.()}
                     disabled={isLast}
                   />
-                  <Action
-                    label="DEL"
-                    onPress={() => deleteCharacter(character.id)}
-                    danger
-                  />
+                  <Pressable
+                    onPress={e => {
+                      e.stopPropagation?.();
+                      deleteCharacter(character.id);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Delete character"
+                    style={({pressed}) => [
+                      styles.action,
+                      styles.infoBtn,
+                      {
+                        borderColor: NOTHING_RED,
+                        opacity: pressed ? 0.65 : 1,
+                      },
+                    ]}>
+                    <Text style={[styles.deleteGlyph, {color: NOTHING_RED}]}>
+                      ×
+                    </Text>
+                  </Pressable>
                 </>
               ) : null}
             </View>
@@ -589,6 +629,7 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
                 label="Wounds"
                 value={character.wounds}
                 maxValue={character.maxWounds}
+                accentWhenZero
                 onIncrement={() =>
                   incrementCharacterStat(character.id, 'wounds', 1)
                 }
@@ -599,6 +640,7 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
               <CompactStatCounter
                 label="Might"
                 value={character.might}
+                maxValue={character.maxMight}
                 onIncrement={() =>
                   incrementCharacterStat(character.id, 'might', 1)
                 }
@@ -609,6 +651,7 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
               <CompactStatCounter
                 label="Will"
                 value={character.will}
+                maxValue={character.maxWill}
                 onIncrement={() =>
                   incrementCharacterStat(character.id, 'will', 1)
                 }
@@ -619,6 +662,7 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
               <CompactStatCounter
                 label="Fate"
                 value={character.fate}
+                maxValue={character.maxFate}
                 onIncrement={() =>
                   incrementCharacterStat(character.id, 'fate', 1)
                 }
@@ -886,7 +930,8 @@ const styles = StyleSheet.create({
   },
   cardContent: {
     paddingVertical: 12,
-    paddingHorizontal: 12,
+    // Match phone army-tracker panel inset (phonePanel.padding = 14).
+    paddingHorizontal: 14,
   },
   header: {
     flexDirection: 'row',
@@ -919,13 +964,13 @@ const styles = StyleSheet.create({
   },
   actions: {
     flexDirection: 'row',
-    gap: 4,
+    gap: ACTION_GAP,
     alignItems: 'center',
   },
   action: {
     borderWidth: 1,
     paddingHorizontal: 8,
-    minWidth: 32,
+    minWidth: ACTION_SQUARE,
     height: 30,
     alignItems: 'center',
     justifyContent: 'center',
@@ -938,7 +983,7 @@ const styles = StyleSheet.create({
   },
   // Same box as ↑/↓ (32×30); smaller serif i.
   infoBtn: {
-    width: 32,
+    width: ACTION_SQUARE,
     paddingHorizontal: 0,
   },
   infoGlyph: {
@@ -978,6 +1023,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     lineHeight: 16,
+    includeFontPadding: false,
+  },
+  deleteGlyph: {
+    fontSize: 18,
+    fontWeight: '700',
+    lineHeight: 20,
     includeFontPadding: false,
   },
 

@@ -66,6 +66,11 @@ interface BookContextType {
   removeBook: (bookId: string) => Promise<void>;
   /** True only when a cached profile location exists and its book is imported. */
   canOpenCharacter: (name: string) => boolean;
+  /**
+   * Lookup ran (or a book hint failed) and left no openable hit while guides
+   * are still imported — card shows a red ! to retry the book picker.
+   */
+  hasBookLookupMiss: (name: string) => boolean;
   getCachedRef: (name: string) => CharacterBookRef | null | undefined;
   /** Background lookup; caches hit or miss. Safe to fire-and-forget. */
   ensureCharacterBookLookup: (name: string) => Promise<CharacterBookRef | null>;
@@ -347,6 +352,20 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
       return Boolean(hit && imported[hit.bookId]);
     },
     [charCache, imported],
+  );
+
+  const hasBookLookupMiss = useCallback(
+    (name: string) => {
+      const entry = charCache[name];
+      if (!entry || entry.hit) {
+        return false;
+      }
+      const hasGuide =
+        ARMY_GUIDE_IDS.some(id => imported[id]) ||
+        otherMeta.some(m => Boolean(imported[m.id]));
+      return hasGuide;
+    },
+    [charCache, imported, otherMeta],
   );
 
   const ensureCharacterBookLookup = useCallback(
@@ -883,6 +902,7 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
       addOtherBook,
       removeBook,
       canOpenCharacter,
+      hasBookLookupMiss,
       getCachedRef,
       ensureCharacterBookLookup,
       rejectCharacterBookMatch,
@@ -906,6 +926,7 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
       addOtherBook,
       removeBook,
       canOpenCharacter,
+      hasBookLookupMiss,
       getCachedRef,
       ensureCharacterBookLookup,
       rejectCharacterBookMatch,

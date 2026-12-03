@@ -7,7 +7,11 @@ export interface Character {
   might: number;
   will: number;
   fate: number;
+  /** Starting values — used for ↑ mute/over-max accent. */
   maxWounds?: number;
+  maxMight?: number;
+  maxWill?: number;
+  maxFate?: number;
 }
 
 export interface Army {
