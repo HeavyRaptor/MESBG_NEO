@@ -24,7 +24,6 @@ import {
   ARMY_GUIDE_IDS,
   clearBookPageTextCache,
   lookupCharacterInArmyGuides,
-  lookupInStaticIndex,
 } from '../utils/characterBookLookup';
 import {indexEpub, pathForPage} from '../utils/epubIndex';
 
@@ -34,7 +33,7 @@ const OFFICIAL_IDS = new Set(OFFICIAL_CATALOG.map(b => b.id));
 const OTHER_BOOKS_KEY = '@mesbg/otherBooks/v1';
 // Bump when lookup sources/scorer/cache shape change so stale hits clear.
 /** Bump when lookup strategy changes or stale misses must clear. */
-const CHAR_BOOK_CACHE_KEY = '@mesbg/characterBookCache/v14';
+const CHAR_BOOK_CACHE_KEY = '@mesbg/characterBookCache/v16';
 
 /** Native PDF viewer emits this after a confirmed reject. */
 export const BOOK_MATCH_REJECTED_EVENT = 'mesbgBookMatchRejected';
@@ -295,39 +294,9 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
         const cached = existing.hit;
         if (cached && !imported[cached.bookId]) {
           // fall through — book removed
+        } else if (cached) {
+          return cached;
         } else {
-          const indexed = lookupInStaticIndex(trimmed, imported, otherMeta);
-          const rejected = existing.rejectedPages ?? [];
-          const indexedOk =
-            indexed &&
-            !rejected.some(
-              r => r.bookId === indexed.bookId && r.page === indexed.page,
-            );
-          if (indexedOk && indexed) {
-            if (
-              !cached ||
-              cached.page !== indexed.page ||
-              cached.bookId !== indexed.bookId
-            ) {
-              const ref: CharacterBookRef = {
-                bookId: indexed.bookId,
-                page: indexed.page,
-                format: indexed.format,
-                score: indexed.score,
-              };
-              const fp = armyGuidesFingerprint(imported);
-              const next = {
-                ...charCache,
-                [trimmed]: {hit: ref, rejectedPages: rejected},
-              };
-              await persistCharCache(next, fp);
-              return ref;
-            }
-            return cached;
-          }
-          if (cached) {
-            return cached;
-          }
           // Miss already cached (with possible rejects) — don't thrash.
           return null;
         }

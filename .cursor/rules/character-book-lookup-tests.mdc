@@ -1,0 +1,27 @@
+---
+description: Always run character-book lookup tests after algorithm changes
+globs: utils/characterBookLookup.ts,__tests__/characterBookLookup.test.ts,__tests__/trackableCatalogProfilePages.test.ts,__tests__/fixtures/lotrEpubSpine*
+alwaysApply: false
+---
+
+# Character book lookup — run tests after algorithm changes
+
+After any change to the profile-matching algorithm (scoring, name variants, ownership, page selection, or related fixtures/tests), run:
+
+```bash
+npx jest __tests__/characterBookLookup.test.ts --no-coverage
+npm run test:profile-pages
+npm run test:profile-pages:supplemental
+```
+
+`test:profile-pages` — army-guide mapped profiles; live lookup vs confirmation expectations.
+`test:profile-pages:supplemental` — trackable profiles outside the three army-guide lists.
+Confirmation JSON is expectations only (never fed into lookup).
+
+Do this before considering the change done. If tests fail, fix the **live** algorithm or update fixtures/expectations with a clear reason — do not skip, and do not feed confirmation page lists into production lookup.
+
+Primary files:
+- `utils/characterBookLookup.ts`
+- `__tests__/characterBookLookup.test.ts`
+- `__tests__/trackableCatalogProfilePages.test.ts`
+- `__tests__/fixtures/lotrEpubSpine*`

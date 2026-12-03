@@ -8,6 +8,8 @@
     "lint": "eslint .",
     "start": "react-native start",
     "test": "jest",
+    "test:profile-pages": "jest __tests__/trackableCatalogProfilePages.test.ts --no-coverage",
+    "test:profile-pages:supplemental": "jest __tests__/trackableCatalogSupplementalProfilePages.test.ts --no-coverage",
     "seed:android": "node scripts/seed-android.js",
     "generate:profiles": "node scripts/generate-mesbg-profiles.js",
     "generate:profiles:fetch": "node scripts/generate-mesbg-profiles.js --fetch"

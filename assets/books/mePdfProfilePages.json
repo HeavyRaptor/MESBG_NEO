@@ -1,0 +1,468 @@
+{
+  "meta": {
+    "source": "docs/me-pages-1-198.md",
+    "bookId": "armies-middle-earth",
+    "format": "pdf",
+    "asset": "assets/pdf/Armies of Middle-Earth.pdf",
+    "note": "Manual profile-card map. Keys prefer assets/mesbg_profiles.json names.",
+    "curatedAt": "2026-12-03T09:27:14.484Z",
+    "entryCount": 127,
+    "unmatchedBookNames": []
+  },
+  "entries": {
+    "Frodo of the Nine Fingers": 11,
+    "Samwise the Brave": 12,
+    "Meriadoc Brandybuck, Captain of the Shire": 13,
+    "Fredegar 'Fatty' Bolger": 14,
+    "Paladin Took, Thain of the Shire": 14,
+    "Will Whitfoot, Mayor of Michel Delving": 15,
+    "Holfoot Bracegirdle, Shirriff-Leader": 16,
+    "Folco Boffin": 17,
+    "Lotho Sackville-Baggins": 18,
+    "Baldo Tulpenny": 19,
+    "Hobbit Archer": 20,
+    "Hobbit Militia": 20,
+    "Hobbit Shirriff": 21,
+    "Grimbeorn (Man)": 22,
+    "Grimbeorn the Bear": 23,
+    "Beorning": 24,
+    "Woses Warrior": 25,
+    "Tom Bombadil": 26,
+    "Goldberry": 28,
+    "Déorwine, Chief of the King's Knights": 31,
+    "Elfhelm, Captain of Rohan": 31,
+    "Earnur, Last King of Gondor": 33,
+    "Húrin the Tall, Warden of the Keys": 34,
+    "Beregond, Guard of the Citadel": 35,
+    "Ingold, Warden of the Rammas Echor": 35,
+    "Gondor Avenger Bolt Thrower": 36,
+    "Prince Imrahil": 37,
+    "Captain of Dol Amroth": 38,
+    "Forlong the Fat": 39,
+    "Angbor the Fearless": 40,
+    "Duinhir, Lord of the Blackroot Vale": 41,
+    "Arvedui, Last King of Arnor": 43,
+    "Malbeth the Seer": 44,
+    "Aranarth, First Chieftain of the Dunedain": 45,
+    "Captain of Arnor": 46,
+    "Knight of Arnor": 47,
+    "Arathorn, Chieftain of the Dunedain": 48,
+    "Halbarad": 49,
+    "Ranger of the North": 49,
+    "Brand, King of Dale": 50,
+    "Bard II, Prince of Dale": 51,
+    "Glorfindel, Lord of the West": 53,
+    "Elladan": 54,
+    "Elrohir": 54,
+    "Rúmil, Warden of Caras Galadhon": 56,
+    "Orophin, Galadhrim Captain": 57,
+    "Wood Elf Sentinel": 58,
+    "Guard of the Galadhrim Court": 59,
+    "Durin, King of Khazad-dum": 61,
+    "Mardin, the King's Ward": 62,
+    "Dwarf Captain": 63,
+    "Iron Guard": 64,
+    "Khazad Guard": 64,
+    "Dwarf Ranger": 65,
+    "Foe Spear Wielder": 66,
+    "Iron Shield Bearer": 66,
+    "Vault Warden Team": 66,
+    "Dwarven Ballista": 67,
+    "Dáin Ironfoot, King Under the Mountain": 68,
+    "Thorin III Stonehelm": 69,
+    "Mordor Siege Bow": 103,
+    "Black Númenórean Marshal": 104,
+    "Mordor Orc Shaman": 104,
+    "Black Numenorean Knight": 105,
+    "Black Numenorean Warrior": 105,
+    "Uruk-hai Shaman": 107,
+    "Isengard Orc Shaman": 108,
+    "Sharkey": 110,
+    "Sharkey & Worm": 110,
+    "Worm": 111,
+    "Bill Ferny": 112,
+    "Sid Briarthorn": 113,
+    "Rowan Thistlewood": 114,
+    "Ted Sandyman": 115,
+    "Durbûrz, Goblin-King of Moria": 117,
+    "Drúzhag the Beastcaller": 118,
+    "Bat Swarm": 119,
+    "Moria Goblin Shaman": 120,
+    "Moria Goblin Drum": 121,
+    "Moria Goblin Drummer": 121,
+    "Dragon": 122,
+    "Cave Drake": 123,
+    "Gulavhar, The Terror of Arnor": 125,
+    "Buhrdur, Hill Troll Chieftain": 126,
+    "Hill Troll": 127,
+    "The Shadow of Rhudaur": 128,
+    "Nazthak, Orc Captain": 129,
+    "Shade": 130,
+    "Barrow-wight": 131,
+    "Angmar Orc Captain": 132,
+    "Angmar Orc Shaman": 132,
+    "Angmar Orc Warrior": 133,
+    "Wild Warg": 134,
+    "Wild Warg Chieftain": 134,
+    "Werewolf": 135,
+    "Aldrac, Warlord of Carn Dum": 136,
+    "Fraecht, Vassal of the Witch-King": 137,
+    "Captain of Carn Dum": 138,
+    "Warrior of Carn Dum": 138,
+    "The Dragon Emperor of Rhun": 140,
+    "Amdur, Lord of Blades": 142,
+    "Rutabi, General of the Dragon Legion": 143,
+    "Brorgir the Conjurer": 144,
+    "Easterling Dragon Knight": 145,
+    "Black Dragon Warrior": 146,
+    "Easterling War Priest": 148,
+    "War Drake of Rhun": 149,
+    "Easterling Kataphrakt": 150,
+    "Easterling Kataphrakt Captain": 150,
+    "Suladan, The Serpent Lord": 151,
+    "Raza, Fang of the Serpent": 152,
+    "Hasharin": 153,
+    "Serpent Guard": 154,
+    "Serpent Rider": 154,
+    "Haradrim Raider": 155,
+    "Haradrim Taskmaster": 155,
+    "Dalamyr, Fleetmaster of Umbar": 156,
+    "Corsair Crossbowman": 157,
+    "Delgamar, Gatemaster of Umbar": 157,
+    "Robin Smallburrow, Hobbit Shirriff": 16,
+    "Farmer Tolman Cotton": 17,
+    "Peregrin Took, Captain of the Shire": 13,
+    "Ghan-buri-Ghan": 24,
+    "Argadir, Captain of Arnor": 45,
+    "Dwarf Siege Veteran": 67,
+    "Wild Warg Chieftain Leader": 134,
+    "Dragon Leader": 122
+  },
+  "pages": {
+    "11": [
+      "Frodo of the Nine Fingers"
+    ],
+    "12": [
+      "Samwise the Brave"
+    ],
+    "13": [
+      "Meriadoc Brandybuck, Captain of the Shire",
+      "Peregrin Took, Captain of the Shire"
+    ],
+    "14": [
+      "Fredegar 'Fatty' Bolger",
+      "Paladin Took, Thain of the Shire"
+    ],
+    "15": [
+      "Will Whitfoot, Mayor of Michel Delving"
+    ],
+    "16": [
+      "Holfoot Bracegirdle, Shirriff-Leader",
+      "Robin Smallburrow, Hobbit Shirriff"
+    ],
+    "17": [
+      "Folco Boffin",
+      "Farmer Tolman Cotton"
+    ],
+    "18": [
+      "Lotho Sackville-Baggins"
+    ],
+    "19": [
+      "Baldo Tulpenny"
+    ],
+    "20": [
+      "Hobbit Militia",
+      "Hobbit Archer"
+    ],
+    "21": [
+      "Hobbit Shirriff"
+    ],
+    "22": [
+      "Grimbeorn (Man)"
+    ],
+    "23": [
+      "Grimbeorn the Bear"
+    ],
+    "24": [
+      "Beorning",
+      "Ghan-buri-Ghan"
+    ],
+    "25": [
+      "Woses Warrior"
+    ],
+    "26": [
+      "Tom Bombadil"
+    ],
+    "28": [
+      "Goldberry"
+    ],
+    "31": [
+      "Déorwine, Chief of the King's Knights",
+      "Elfhelm, Captain of Rohan"
+    ],
+    "33": [
+      "Earnur, Last King of Gondor"
+    ],
+    "34": [
+      "Húrin the Tall, Warden of the Keys"
+    ],
+    "35": [
+      "Ingold, Warden of the Rammas Echor",
+      "Beregond, Guard of the Citadel"
+    ],
+    "36": [
+      "Gondor Avenger Bolt Thrower"
+    ],
+    "37": [
+      "Prince Imrahil"
+    ],
+    "38": [
+      "Captain of Dol Amroth"
+    ],
+    "39": [
+      "Forlong the Fat"
+    ],
+    "40": [
+      "Angbor the Fearless"
+    ],
+    "41": [
+      "Duinhir, Lord of the Blackroot Vale"
+    ],
+    "43": [
+      "Arvedui, Last King of Arnor"
+    ],
+    "44": [
+      "Malbeth the Seer"
+    ],
+    "45": [
+      "Aranarth, First Chieftain of the Dunedain",
+      "Argadir, Captain of Arnor"
+    ],
+    "46": [
+      "Captain of Arnor"
+    ],
+    "47": [
+      "Knight of Arnor"
+    ],
+    "48": [
+      "Arathorn, Chieftain of the Dunedain"
+    ],
+    "49": [
+      "Halbarad",
+      "Ranger of the North"
+    ],
+    "50": [
+      "Brand, King of Dale"
+    ],
+    "51": [
+      "Bard II, Prince of Dale"
+    ],
+    "53": [
+      "Glorfindel, Lord of the West"
+    ],
+    "54": [
+      "Elladan",
+      "Elrohir"
+    ],
+    "56": [
+      "Rúmil, Warden of Caras Galadhon"
+    ],
+    "57": [
+      "Orophin, Galadhrim Captain"
+    ],
+    "58": [
+      "Wood Elf Sentinel"
+    ],
+    "59": [
+      "Guard of the Galadhrim Court"
+    ],
+    "61": [
+      "Durin, King of Khazad-dum"
+    ],
+    "62": [
+      "Mardin, the King's Ward"
+    ],
+    "63": [
+      "Dwarf Captain"
+    ],
+    "64": [
+      "Iron Guard",
+      "Khazad Guard"
+    ],
+    "65": [
+      "Dwarf Ranger"
+    ],
+    "66": [
+      "Vault Warden Team",
+      "Iron Shield Bearer",
+      "Foe Spear Wielder"
+    ],
+    "67": [
+      "Dwarven Ballista",
+      "Dwarf Siege Veteran"
+    ],
+    "68": [
+      "Dáin Ironfoot, King Under the Mountain"
+    ],
+    "69": [
+      "Thorin III Stonehelm"
+    ],
+    "103": [
+      "Mordor Siege Bow"
+    ],
+    "104": [
+      "Mordor Orc Shaman",
+      "Black Númenórean Marshal"
+    ],
+    "105": [
+      "Black Numenorean Knight",
+      "Black Numenorean Warrior"
+    ],
+    "107": [
+      "Uruk-hai Shaman"
+    ],
+    "108": [
+      "Isengard Orc Shaman"
+    ],
+    "110": [
+      "Sharkey",
+      "Sharkey & Worm"
+    ],
+    "111": [
+      "Worm"
+    ],
+    "112": [
+      "Bill Ferny"
+    ],
+    "113": [
+      "Sid Briarthorn"
+    ],
+    "114": [
+      "Rowan Thistlewood"
+    ],
+    "115": [
+      "Ted Sandyman"
+    ],
+    "117": [
+      "Durbûrz, Goblin-King of Moria"
+    ],
+    "118": [
+      "Drúzhag the Beastcaller"
+    ],
+    "119": [
+      "Bat Swarm"
+    ],
+    "120": [
+      "Moria Goblin Shaman"
+    ],
+    "121": [
+      "Moria Goblin Drum",
+      "Moria Goblin Drummer"
+    ],
+    "122": [
+      "Dragon",
+      "Dragon Leader"
+    ],
+    "123": [
+      "Cave Drake"
+    ],
+    "125": [
+      "Gulavhar, The Terror of Arnor"
+    ],
+    "126": [
+      "Buhrdur, Hill Troll Chieftain"
+    ],
+    "127": [
+      "Hill Troll"
+    ],
+    "128": [
+      "The Shadow of Rhudaur"
+    ],
+    "129": [
+      "Nazthak, Orc Captain"
+    ],
+    "130": [
+      "Shade"
+    ],
+    "131": [
+      "Barrow-wight"
+    ],
+    "132": [
+      "Angmar Orc Captain",
+      "Angmar Orc Shaman"
+    ],
+    "133": [
+      "Angmar Orc Warrior"
+    ],
+    "134": [
+      "Wild Warg Chieftain",
+      "Wild Warg",
+      "Wild Warg Chieftain Leader"
+    ],
+    "135": [
+      "Werewolf"
+    ],
+    "136": [
+      "Aldrac, Warlord of Carn Dum"
+    ],
+    "137": [
+      "Fraecht, Vassal of the Witch-King"
+    ],
+    "138": [
+      "Captain of Carn Dum",
+      "Warrior of Carn Dum"
+    ],
+    "140": [
+      "The Dragon Emperor of Rhun"
+    ],
+    "142": [
+      "Amdur, Lord of Blades"
+    ],
+    "143": [
+      "Rutabi, General of the Dragon Legion"
+    ],
+    "144": [
+      "Brorgir the Conjurer"
+    ],
+    "145": [
+      "Easterling Dragon Knight"
+    ],
+    "146": [
+      "Black Dragon Warrior"
+    ],
+    "148": [
+      "Easterling War Priest"
+    ],
+    "149": [
+      "War Drake of Rhun"
+    ],
+    "150": [
+      "Easterling Kataphrakt Captain",
+      "Easterling Kataphrakt"
+    ],
+    "151": [
+      "Suladan, The Serpent Lord"
+    ],
+    "152": [
+      "Raza, Fang of the Serpent"
+    ],
+    "153": [
+      "Hasharin"
+    ],
+    "154": [
+      "Serpent Guard",
+      "Serpent Rider"
+    ],
+    "155": [
+      "Haradrim Taskmaster",
+      "Haradrim Raider"
+    ],
+    "156": [
+      "Dalamyr, Fleetmaster of Umbar"
+    ],
+    "157": [
+      "Delgamar, Gatemaster of Umbar",
+      "Corsair Crossbowman"
+    ]
+  }
+}

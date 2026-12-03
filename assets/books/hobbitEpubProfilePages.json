@@ -1,0 +1,469 @@
+{
+  "meta": {
+    "source": "docs/hobbit-pages-1-164.md",
+    "bookId": "armies-hobbit",
+    "format": "epub",
+    "asset": "assets/epub/armies-hobbit.epub",
+    "note": "Manual profile-card map. Keys prefer assets/mesbg_profiles.json names.",
+    "curatedAt": "2026-12-03T09:27:14.484Z",
+    "entryCount": 134,
+    "unmatchedBookNames": []
+  },
+  "entries": {
+    "Thorin Oakenshield": 9,
+    "Fili the Dwarf": 10,
+    "Kili the Dwarf": 10,
+    "Balin the Dwarf": 11,
+    "Dwalin the Dwarf": 11,
+    "Bifur the Dwarf": 12,
+    "Bofur the Dwarf": 13,
+    "Bombur the Dwarf": 14,
+    "Dori the Dwarf": 15,
+    "Ori the Dwarf": 15,
+    "Gloin the Dwarf": 16,
+    "Nori the Dwarf": 16,
+    "Oin the Dwarf": 17,
+    "Gandalf the Grey (Thorin's Company)": 18,
+    "Bilbo Baggins": 19,
+    "Thror, King Under the Mountain": 20,
+    "Thrain, Son of Thror": 21,
+    "Young Thorin Oakenshield": 22,
+    "Young Balin the Dwarf": 23,
+    "Young Dwalin the Dwarf": 23,
+    "Erebor Dwarf Captain": 24,
+    "Erebor Dwarf Warrior": 24,
+    "Grim Hammer Captain": 25,
+    "Grim Hammer Warrior": 25,
+    "Dain Ironfoot, Lord of the Iron Hills": 26,
+    "Iron Hills Captain": 27,
+    "Iron Hills Warrior": 28,
+    "Iron Hills Goat Rider": 29,
+    "Iron Hills Ballista": 30,
+    "Iron Hills Dwarf Crew": 30,
+    "Iron Hills Dwarf Siege Veteran": 30,
+    "Iron Hills Chariot": 31,
+    "Thorin Oakenshield, King Under the Mountain": 32,
+    "Fili the Dwarf, Champion of Erebor": 33,
+    "Kili the Dwarf, Champion of Erebor": 33,
+    "Balin the Dwarf, Champion of Erebor": 34,
+    "Dwalin the Dwarf, Champion of Erebor": 35,
+    "Bifur the Dwarf, Champion of Erebor": 36,
+    "Bofur the Dwarf, Champion of Erebor": 36,
+    "Bombur the Dwarf, Champion of Erebor": 37,
+    "Ori the Dwarf, Champion of Erebor": 38,
+    "Dori the Dwarf, Champion of Erebor": 39,
+    "Nori the Dwarf, Champion of Erebor": 39,
+    "Oin the Dwarf, Champion of Erebor": 40,
+    "Dwarf King": 41,
+    "Gloin the Dwarf, Champion of Erebor": 41,
+    "Bard the Bowman": 43,
+    "Bain, Son of Bard": 44,
+    "Bard's Family": 44,
+    "Sigrid": 45,
+    "Tilda": 45,
+    "Master of Lake-town": 46,
+    "Alfrid the Councillor": 47,
+    "Braga, Captain of the Guard": 48,
+    "Lake-town Guard": 49,
+    "Lake-town Guard Captain": 49,
+    "Lake-town Militia": 50,
+    "Lake-town Militia Captain": 50,
+    "Hilda-Bianca": 51,
+    "Percy, Lake-town Archer": 51,
+    "Bilbo Baggins, Master Burglar": 52,
+    "Girion, Lord of Dale": 53,
+    "Captain of Dale": 54,
+    "Warrior of Dale": 54,
+    "Dale Siege Veteran": 55,
+    "Windlance": 55,
+    "Elrond, Master of Rivendell": 57,
+    "Arwen Undomiel": 58,
+    "Lindir of Rivendell": 59,
+    "Bilbo Baggins, Ageing Hobbit": 60,
+    "Rivendell Captain": 60,
+    "Rivendell Knight": 61,
+    "Rivendell Warrior": 61,
+    "Thranduil, King of the Woodland Realm": 62,
+    "Legolas Greenleaf, Prince of Mirkwood": 64,
+    "Tauriel, Ranger of Mirkwood": 65,
+    "Mirkwood Elf Captain": 66,
+    "Mirkwood Elf Warrior": 66,
+    "Mirkwood Elf Knight": 67,
+    "Palace Guard": 68,
+    "Palace Guard Captain": 68,
+    "Mirkwood Ranger": 69,
+    "Mirkwood Ranger Captain": 69,
+    "Saruman the White": 71,
+    "Radagast the Brown": 72,
+    "Galadriel, Lady of Light": 74,
+    "Thrain the Broken": 75,
+    "Beorn (Man)": 76,
+    "Beorn the Bear": 77,
+    "Gwaihir": 78,
+    "Fledgeling Great Eagle": 79,
+    "Great Eagle": 79,
+    "Azog, the Defiler": 115,
+    "Bolg, Spawn of Azog": 116,
+    "Yazneg, Hunter Orc Captain": 117,
+    "Fimbul, Hunter Orc Captain": 118,
+    "Narzug, Hunter Orc Captain": 118,
+    "Hunter Orc Captain": 119,
+    "Hunter Orc Warrior": 119,
+    "Fell Warg": 120,
+    "Hunter Orc Warg Rider": 120,
+    "Goblin Mercenary Captain": 121,
+    "Goblin Mercenary": 122,
+    "Gundabad Berserker": 122,
+    "Gundabad Orc Captain": 123,
+    "Gundabad Orc Warrior": 123,
+    "Gundabad Ogre": 124,
+    "Gundabad Troll": 124,
+    "Orc Commander (Great Beast)": 125,
+    "Troll Brute": 125,
+    "War Bat": 126,
+    "Gundabad Catapult Troll": 127,
+    "Sauron, the Necromancer": 128,
+    "The Keeper of the Dungeons": 129,
+    "Nazgul of Dol Guldur (Dark Headsman)": 130,
+    "Nazgul of Dol Guldur (Khamul)": 130,
+    "Nazgul of Dol Guldur (The Abyssal Knight)": 130,
+    "Nazgul of Dol Guldur (The Forsaken)": 130,
+    "Nazgul of Dol Guldur (The Lingering Shadow)": 130,
+    "Nazgul of Dol Guldur (The Slayer of Men)": 130,
+    "Nazgul of Dol Guldur (Witch King)": 130,
+    "Mirkwood Giant Spider": 132,
+    "Mirkwood Hunting Spider": 133,
+    "The Goblin King": 135,
+    "Gollum": 136,
+    "Grinnah": 136,
+    "The Goblin Scribe": 137,
+    "Goblin Captain": 138,
+    "Goblin Warrior": 138,
+    "Bill the Troll": 139,
+    "Bert the Troll": 140,
+    "Tom the Troll": 141,
+    "Smaug": 143,
+    "Orc Commander": 125
+  },
+  "pages": {
+    "9": [
+      "Thorin Oakenshield"
+    ],
+    "10": [
+      "Fili the Dwarf",
+      "Kili the Dwarf"
+    ],
+    "11": [
+      "Dwalin the Dwarf",
+      "Balin the Dwarf"
+    ],
+    "12": [
+      "Bifur the Dwarf"
+    ],
+    "13": [
+      "Bofur the Dwarf"
+    ],
+    "14": [
+      "Bombur the Dwarf"
+    ],
+    "15": [
+      "Ori the Dwarf",
+      "Dori the Dwarf"
+    ],
+    "16": [
+      "Gloin the Dwarf",
+      "Nori the Dwarf"
+    ],
+    "17": [
+      "Oin the Dwarf"
+    ],
+    "18": [
+      "Gandalf the Grey (Thorin's Company)"
+    ],
+    "19": [
+      "Bilbo Baggins"
+    ],
+    "20": [
+      "Thror, King Under the Mountain"
+    ],
+    "21": [
+      "Thrain, Son of Thror"
+    ],
+    "22": [
+      "Young Thorin Oakenshield"
+    ],
+    "23": [
+      "Young Dwalin the Dwarf",
+      "Young Balin the Dwarf"
+    ],
+    "24": [
+      "Erebor Dwarf Warrior",
+      "Erebor Dwarf Captain"
+    ],
+    "25": [
+      "Grim Hammer Captain",
+      "Grim Hammer Warrior"
+    ],
+    "26": [
+      "Dain Ironfoot, Lord of the Iron Hills"
+    ],
+    "27": [
+      "Iron Hills Captain"
+    ],
+    "28": [
+      "Iron Hills Warrior"
+    ],
+    "29": [
+      "Iron Hills Goat Rider"
+    ],
+    "30": [
+      "Iron Hills Ballista",
+      "Iron Hills Dwarf Crew",
+      "Iron Hills Dwarf Siege Veteran"
+    ],
+    "31": [
+      "Iron Hills Chariot"
+    ],
+    "32": [
+      "Thorin Oakenshield, King Under the Mountain"
+    ],
+    "33": [
+      "Fili the Dwarf, Champion of Erebor",
+      "Kili the Dwarf, Champion of Erebor"
+    ],
+    "34": [
+      "Balin the Dwarf, Champion of Erebor"
+    ],
+    "35": [
+      "Dwalin the Dwarf, Champion of Erebor"
+    ],
+    "36": [
+      "Bofur the Dwarf, Champion of Erebor",
+      "Bifur the Dwarf, Champion of Erebor"
+    ],
+    "37": [
+      "Bifur the Dwarf, Champion of Erebor",
+      "Bombur the Dwarf, Champion of Erebor"
+    ],
+    "38": [
+      "Ori the Dwarf, Champion of Erebor"
+    ],
+    "39": [
+      "Dori the Dwarf, Champion of Erebor",
+      "Nori the Dwarf, Champion of Erebor"
+    ],
+    "40": [
+      "Oin the Dwarf, Champion of Erebor"
+    ],
+    "41": [
+      "Dwarf King",
+      "Gloin the Dwarf, Champion of Erebor"
+    ],
+    "43": [
+      "Bard the Bowman"
+    ],
+    "44": [
+      "Bard's Family",
+      "Bain, Son of Bard"
+    ],
+    "45": [
+      "Sigrid",
+      "Tilda"
+    ],
+    "46": [
+      "Master of Lake-town"
+    ],
+    "47": [
+      "Alfrid the Councillor"
+    ],
+    "48": [
+      "Braga, Captain of the Guard"
+    ],
+    "49": [
+      "Lake-town Guard",
+      "Lake-town Guard Captain"
+    ],
+    "50": [
+      "Lake-town Militia",
+      "Lake-town Militia Captain"
+    ],
+    "51": [
+      "Hilda-Bianca",
+      "Percy, Lake-town Archer"
+    ],
+    "52": [
+      "Bilbo Baggins, Master Burglar"
+    ],
+    "53": [
+      "Girion, Lord of Dale"
+    ],
+    "54": [
+      "Warrior of Dale",
+      "Captain of Dale"
+    ],
+    "55": [
+      "Windlance",
+      "Dale Siege Veteran"
+    ],
+    "57": [
+      "Elrond, Master of Rivendell"
+    ],
+    "58": [
+      "Arwen Undomiel"
+    ],
+    "59": [
+      "Lindir of Rivendell"
+    ],
+    "60": [
+      "Rivendell Captain",
+      "Bilbo Baggins, Ageing Hobbit"
+    ],
+    "61": [
+      "Rivendell Knight",
+      "Rivendell Warrior"
+    ],
+    "62": [
+      "Thranduil, King of the Woodland Realm"
+    ],
+    "64": [
+      "Legolas Greenleaf, Prince of Mirkwood"
+    ],
+    "65": [
+      "Tauriel, Ranger of Mirkwood"
+    ],
+    "66": [
+      "Mirkwood Elf Warrior",
+      "Mirkwood Elf Captain"
+    ],
+    "67": [
+      "Mirkwood Elf Knight"
+    ],
+    "68": [
+      "Palace Guard",
+      "Palace Guard Captain"
+    ],
+    "69": [
+      "Mirkwood Ranger",
+      "Mirkwood Ranger Captain"
+    ],
+    "71": [
+      "Saruman the White"
+    ],
+    "72": [
+      "Radagast the Brown"
+    ],
+    "74": [
+      "Galadriel, Lady of Light"
+    ],
+    "75": [
+      "Thrain the Broken"
+    ],
+    "76": [
+      "Beorn (Man)"
+    ],
+    "77": [
+      "Beorn the Bear"
+    ],
+    "78": [
+      "Gwaihir"
+    ],
+    "79": [
+      "Great Eagle",
+      "Fledgeling Great Eagle"
+    ],
+    "115": [
+      "Azog, the Defiler"
+    ],
+    "116": [
+      "Bolg, Spawn of Azog"
+    ],
+    "117": [
+      "Yazneg, Hunter Orc Captain"
+    ],
+    "118": [
+      "Narzug, Hunter Orc Captain",
+      "Fimbul, Hunter Orc Captain"
+    ],
+    "119": [
+      "Hunter Orc Captain",
+      "Hunter Orc Warrior"
+    ],
+    "120": [
+      "Fell Warg",
+      "Hunter Orc Warg Rider"
+    ],
+    "121": [
+      "Goblin Mercenary Captain"
+    ],
+    "122": [
+      "Gundabad Berserker",
+      "Goblin Mercenary"
+    ],
+    "123": [
+      "Gundabad Orc Captain",
+      "Gundabad Orc Warrior"
+    ],
+    "124": [
+      "Gundabad Ogre",
+      "Gundabad Troll"
+    ],
+    "125": [
+      "Orc Commander (Great Beast)",
+      "Troll Brute",
+      "Orc Commander"
+    ],
+    "126": [
+      "War Bat"
+    ],
+    "127": [
+      "Gundabad Catapult Troll"
+    ],
+    "128": [
+      "Sauron, the Necromancer"
+    ],
+    "129": [
+      "The Keeper of the Dungeons"
+    ],
+    "130": [
+      "Nazgul of Dol Guldur (Witch King)",
+      "Nazgul of Dol Guldur (Khamul)",
+      "Nazgul of Dol Guldur (Dark Headsman)",
+      "Nazgul of Dol Guldur (The Forsaken)",
+      "Nazgul of Dol Guldur (The Lingering Shadow)",
+      "Nazgul of Dol Guldur (The Abyssal Knight)",
+      "Nazgul of Dol Guldur (The Slayer of Men)"
+    ],
+    "132": [
+      "Mirkwood Giant Spider"
+    ],
+    "133": [
+      "Mirkwood Hunting Spider"
+    ],
+    "135": [
+      "The Goblin King"
+    ],
+    "136": [
+      "Gollum",
+      "Grinnah"
+    ],
+    "137": [
+      "The Goblin Scribe"
+    ],
+    "138": [
+      "Goblin Warrior",
+      "Goblin Captain"
+    ],
+    "139": [
+      "Bill the Troll"
+    ],
+    "140": [
+      "Bert the Troll"
+    ],
+    "141": [
+      "Tom the Troll"
+    ],
+    "143": [
+      "Smaug"
+    ]
+  }
+}

@@ -4,14 +4,10 @@
     "bookId": "armies-lotr",
     "format": "pdf",
     "pdf": "assets/pdf/Armies of LotR.pdf",
-    "note": "Manual profile-card map. PDF page = printed page. Keys prefer assets/mesbg_profiles.json names. Multi-form Witch-king / Ringwraith map to sheet start page.",
-    "curatedAt": "2026-12-02T22:57:15.129Z",
-    "entryCount": 165,
-    "unmatchedBookNames": [
-      "Esquire of Rohan",
-      "The Witch-king of Angmar",
-      "Ringwraith"
-    ]
+    "note": "Manual profile-card map. PDF page = printed page. Keys prefer assets/mesbg_profiles.json names. Witch-King A/B/C → sheet start 141; Ringwraith A/B/C → sheet start 143; Meriadoc Brandybuck, Esquire of Rohan → 36.",
+    "curatedAt": "2026-12-03T09:27:14.484Z",
+    "entryCount": 183,
+    "unmatchedBookNames": []
   },
   "entries": {
     "Frodo Baggins": 10,
@@ -43,7 +39,7 @@
     "Theodred, Prince of Rohan": 33,
     "Eomer, Marshal of the Riddermark": 34,
     "Eowyn, Shieldmaiden of Rohan": 35,
-    "Esquire of Rohan": 36,
+    "Meriadoc Brandybuck, Esquire of Rohan": 36,
     "Gamling, Captain of Rohan": 36,
     "Hama, Captain of Rohan": 37,
     "Haleth, Son of Hama": 37,
@@ -102,11 +98,9 @@
     "Lothlorien Captain": 80,
     "Lothlorien Warrior": 80,
     "The Dark Lord Sauron": 140,
-    "The Witch-king of Angmar": 141,
     "The Witch-King of Angmar A": 141,
     "The Witch-King of Angmar B": 141,
     "The Witch-King of Angmar C": 141,
-    "Ringwraith": 143,
     "Ringwraith A": 143,
     "Ringwraith B": 143,
     "Ringwraith C": 143,
@@ -178,14 +172,36 @@
     "Corsair Captain": 197,
     "Corsair Bo'sun": 198,
     "Corsair of Umbar": 199,
-    "Corsair Ballista": 200
+    "Corsair Ballista": 200,
+    "Frodo Baggins (Garrison of Ithilien)": 10,
+    "Samwise Gamgee (Garrison of Ithilien)": 11,
+    "Minas Tirith Siege Veteran": 62,
+    "King of Men (Arnor)": 135,
+    "King of Men (Dale)": 135,
+    "King of Men (Gondor)": 135,
+    "King of Men (Numenor)": 135,
+    "King of Men (Rohan)": 135,
+    "Mordor Orc Siege Veteran": 153,
+    "Mordor Troll Chieftain Leader": 156,
+    "Uruk-hai Captain Leader": 168,
+    "Uruk-hai Siege Veteran": 169,
+    "Great Beast": 192,
+    "Howdah": 192,
+    "Howdah (Great Beast)": 192,
+    "Royal War Mumak": 192,
+    "Haradrim Commander": 193,
+    "Mumak": 193,
+    "Corsair Captain Leader": 197,
+    "Corsair Siege Veteran": 200
   },
   "pages": {
     "10": [
-      "Frodo Baggins"
+      "Frodo Baggins",
+      "Frodo Baggins (Garrison of Ithilien)"
     ],
     "11": [
-      "Samwise Gamgee"
+      "Samwise Gamgee",
+      "Samwise Gamgee (Garrison of Ithilien)"
     ],
     "12": [
       "Meriadoc Brandybuck",
@@ -261,7 +277,7 @@
       "Eowyn, Shieldmaiden of Rohan"
     ],
     "36": [
-      "Esquire of Rohan",
+      "Meriadoc Brandybuck, Esquire of Rohan",
       "Gamling, Captain of Rohan"
     ],
     "37": [
@@ -345,7 +361,8 @@
       "Guard of the Fountain Court"
     ],
     "62": [
-      "Gondor Battlecry Trebuchet"
+      "Gondor Battlecry Trebuchet",
+      "Minas Tirith Siege Veteran"
     ],
     "63": [
       "Elendil, High King of Gondor and Arnor"
@@ -408,13 +425,11 @@
       "The Dark Lord Sauron"
     ],
     "141": [
-      "The Witch-king of Angmar",
       "The Witch-King of Angmar A",
       "The Witch-King of Angmar B",
       "The Witch-King of Angmar C"
     ],
     "143": [
-      "Ringwraith",
       "Ringwraith A",
       "Ringwraith B",
       "Ringwraith C"
@@ -450,7 +465,8 @@
       "Mordor Warg Rider"
     ],
     "153": [
-      "Mordor War Catapult"
+      "Mordor War Catapult",
+      "Mordor Orc Siege Veteran"
     ],
     "154": [
       "Morannon Orc Captain",
@@ -462,7 +478,8 @@
     ],
     "156": [
       "Mordor Troll Chieftain",
-      "Mordor Troll"
+      "Mordor Troll",
+      "Mordor Troll Chieftain Leader"
     ],
     "157": [
       "Spectre"
@@ -499,10 +516,12 @@
     ],
     "168": [
       "Uruk-Hai Captain",
-      "Uruk-hai Warrior"
+      "Uruk-hai Warrior",
+      "Uruk-hai Captain Leader"
     ],
     "169": [
-      "Isengard Assault Ballista"
+      "Isengard Assault Ballista",
+      "Uruk-hai Siege Veteran"
     ],
     "170": [
       "Uruk-Hai Demolition Team"
@@ -567,10 +586,16 @@
       "Cave Troll"
     ],
     "192": [
-      "Mumak War Leader"
+      "Mumak War Leader",
+      "Great Beast",
+      "Howdah",
+      "Howdah (Great Beast)",
+      "Royal War Mumak"
     ],
     "193": [
-      "War Mumak of Harad"
+      "War Mumak of Harad",
+      "Haradrim Commander",
+      "Mumak"
     ],
     "195": [
       "Haradrim Chieftain"
@@ -579,7 +604,8 @@
       "Haradrim Warrior"
     ],
     "197": [
-      "Corsair Captain"
+      "Corsair Captain",
+      "Corsair Captain Leader"
     ],
     "198": [
       "Corsair Bo'sun"
@@ -588,7 +614,15 @@
       "Corsair of Umbar"
     ],
     "200": [
-      "Corsair Ballista"
+      "Corsair Ballista",
+      "Corsair Siege Veteran"
+    ],
+    "135": [
+      "King of Men (Arnor)",
+      "King of Men (Dale)",
+      "King of Men (Gondor)",
+      "King of Men (Numenor)",
+      "King of Men (Rohan)"
     ]
   }
 }

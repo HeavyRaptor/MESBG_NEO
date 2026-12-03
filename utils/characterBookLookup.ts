@@ -1,4 +1,3 @@
-import lotrPdfProfilePagesJson from '../assets/books/lotrPdfProfilePages.json';
 import {bookDocuments} from './bookDocuments';
 import {getTrackableMesbgProfiles} from './mesbgProfiles';
 
@@ -11,16 +10,6 @@ export const ARMY_GUIDE_IDS = [
   'armies-hobbit',
   'armies-middle-earth',
 ] as const;
-
-/** Score for manually curated LoTR PDF profile maps (beats live text scoring). */
-export const CURATED_PROFILE_SCORE = 500;
-
-/** Manual LoTR PDF profile-card map (printed page = PDF page). */
-type LotrPdfProfilePages = {
-  entries: Record<string, number>;
-};
-
-const LOTR_PDF_PROFILE_PAGES = lotrPdfProfilePagesJson as LotrPdfProfilePages;
 
 /**
  * Serialize book lookups / PDF extracts so only one heavy job runs at a time
@@ -616,74 +605,18 @@ async function bestPageInBookSource(
   return null;
 }
 
-function findNamedPage(
-  entries: Record<string, number>,
-  displayName: string,
-): number | null {
-  const direct = entries[displayName];
-  if (typeof direct === 'number') {
-    return direct;
-  }
-  const want = normalize(displayName);
-  for (const [key, page] of Object.entries(entries)) {
-    if (normalize(key) === want) {
-      return page;
-    }
-  }
-  return null;
-}
-
-/**
- * Curated LoTR PDF page for a catalog name, when that guide is imported as PDF.
- * EPUB spine order does not match these printed pages — never apply to EPUB.
- */
-function lookupLotrPdfCurated(
-  displayName: string,
-  imported: Record<string, string>,
-): CharacterBookLocation | null {
-  const path = imported['armies-lotr'];
-  if (!path || formatFromPath(path) !== 'pdf') {
-    return null;
-  }
-  const page = findNamedPage(LOTR_PDF_PROFILE_PAGES.entries ?? {}, displayName);
-  if (page == null) {
-    return null;
-  }
-  return {
-    bookId: 'armies-lotr',
-    page,
-    format: 'pdf',
-    score: CURATED_PROFILE_SCORE,
-  };
-}
-
 export type ImportedBookHint = {
   id: string;
   title?: string;
 };
 
-/** Sync hit from curated LoTR PDF map when that guide is imported as PDF. */
-export function lookupInStaticIndex(
-  displayName: string,
-  imported: Record<string, string>,
-  _hints: ImportedBookHint[] = [],
-): CharacterBookLocation | null {
-  return lookupLotrPdfCurated(displayName, imported);
-}
-
 async function lookupCharacterInArmyGuidesUnqueued(
   displayName: string,
   imported: Record<string, string>,
-  hints: ImportedBookHint[] = [],
+  _hints: ImportedBookHint[] = [],
   excluded: ExcludedBookPage[] = [],
 ): Promise<CharacterBookLocation | null> {
-  const isExcluded = (bookId: string, page: number) =>
-    excluded.some(e => e.bookId === bookId && e.page === page);
-
-  let winner = lookupInStaticIndex(displayName, imported, hints);
-  if (winner && isExcluded(winner.bookId, winner.page)) {
-    winner = null;
-  }
+  let winner: CharacterBookLocation | null = null;
 
   const competitors = catalogCompetitorNames();
 

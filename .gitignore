@@ -76,7 +76,9 @@ yarn-error.log
 !.yarn/sdks
 !.yarn/versions
 
-.cursor/
+.cursor/*
+!.cursor/rules/
+!.cursor/rules/**
 .claude/
 
 # Built artifacts (published via GitHub Releases)

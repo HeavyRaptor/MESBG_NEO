@@ -1,0 +1,18 @@
+---
+description: Profile page lists/JSON are test-only; banned from lookup (no workarounds)
+alwaysApply: true
+---
+
+# Profile page lists are test-only
+
+Manual checklists and `*ProfilePages.json` (character → page) exist **only for testing / confirmation**.
+
+**Banned in the lookup algorithm** (and anywhere in production runtime path):
+
+- Curated maps
+- Static character→page indexes
+- “Workarounds” that keep the same static effect under another name or data shape and feed `lookupInStaticIndex`, cache seeding, or `lookupCharacterInArmyGuides`
+
+Runtime matching must use **live** book text (extract / score / ownership), not a precomputed page table.
+
+Do not wire, restore, or propose plugging these lists into app lookup.
