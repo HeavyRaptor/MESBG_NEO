@@ -1,8 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <uses-permission android:name="android.permission.INTERNET" />
-
-    <!-- Allow Linking.openURL / canOpenURL for https store links (Android 11+). -->
+    <!-- No INTERNET in release: game state, books, and lookups are on-device.
+         Debug builds add INTERNET via src/debug for Metro. Store “buy” links
+         open in the system browser (Linking) and do not need this permission. -->
     <queries>
       <intent>
         <action android:name="android.intent.action.VIEW" />
