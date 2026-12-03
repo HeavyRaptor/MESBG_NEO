@@ -11,7 +11,7 @@ During a game you often need a quick answer to: *how many models have I lost, am
 - **Characters** — add heroes (autocomplete from the generated profile catalog), then tap to adjust **Wounds**, **Might**, **Will**, and **Fate** as the game progresses
 - **Tablet support** — dense army strip and multi-column character grid on larger screens; phones stay portrait with the classic boxed tracker
 - **Local persistence** — army and character state is saved on device so you can leave and come back
-- **Rulebooks (optional)** — import your own **PDF** or official **EPUB** via **BOOKS**; profile hits show **i** on the character card. EPUBs are indexed on open so pages match *your* edition. The app never ships or downloads books.
+- **Rulebooks (optional)** — import a **PDF** or **EPUB** you already own via **BOOKS**; profile hits show **i** on the character card. EPUBs are indexed on open so pages match *your* edition. The app does not include, distribute, or download rulebooks.
 
 UI follows a minimal black/white style with a red accent (light for Good, inverted for Evil).
 
@@ -21,9 +21,7 @@ Prebuilt Android APKs are published on the [Releases](https://github.com/HeavyRa
 
 ## Rulebooks
 
-Books are **user-supplied**. **BOOKS** has fixed slots for the three army guides + rules manual, plus **Other** — every slot accepts **PDF or EPUB**. Catalog: [`assets/books/bookCatalog.json`](assets/books/bookCatalog.json). Profile lookup scores on-device book text (PDF extract is singleton-locked, temp-file PdfBox load, page text kept on disk and scored one page at a time). Hits cache per character; the card **i** appears only when a profile was found.
-
-**Private bundle (planned, not implemented):** a private build flavor or private repo may pre-seed the same `bookId` files into app storage. Runtime stays identical to import — nothing changes for the public release pipeline.
+Rulebooks are **user-imported only**. You should own a legal copy of any book you use. **BOOKS** has fixed slots for the three army guides + rules manual, plus **Other** — every slot accepts **PDF or EPUB**. Catalog: [`assets/books/bookCatalog.json`](assets/books/bookCatalog.json). Profile lookup scores on-device book text; hits cache per character, and the card **i** appears only when a profile was found.
 
 ## Development
 
