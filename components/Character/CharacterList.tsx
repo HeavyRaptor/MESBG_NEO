@@ -20,7 +20,7 @@ export const CharacterList: React.FC<CharacterListProps> = ({
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const {columns} = useContentLayout();
-  const [collapsedCards, setCollapsedCards] = useState<Set<string>>(new Set());
+  const [flippedCards, setFlippedCards] = useState<Set<string>>(new Set());
   // Keep the button clear of the gesture/nav bar; background still paints edge-to-edge.
   const addButtonBottomPad = 12 + Math.max(insets.bottom, 0);
 
@@ -32,8 +32,8 @@ export const CharacterList: React.FC<CharacterListProps> = ({
     seedDemoCharacters();
   };
 
-  const toggleCollapsed = (characterId: string) => {
-    setCollapsedCards(prev => {
+  const toggleFlipped = (characterId: string) => {
+    setFlippedCards(prev => {
       const next = new Set(prev);
       if (next.has(characterId)) {
         next.delete(characterId);
@@ -149,8 +149,8 @@ export const CharacterList: React.FC<CharacterListProps> = ({
                       onMoveDown={() => handleMoveDown(index)}
                       isFirst={index === 0}
                       isLast={index === characters.length - 1}
-                      collapsed={collapsedCards.has(character.id)}
-                      onToggleCollapsed={() => toggleCollapsed(character.id)}
+                      flipped={flippedCards.has(character.id)}
+                      onToggleFlipped={() => toggleFlipped(character.id)}
                       flush
                       clampName
                     />
@@ -173,8 +173,8 @@ export const CharacterList: React.FC<CharacterListProps> = ({
                 onMoveDown={() => handleMoveDown(index)}
                 isFirst={index === 0}
                 isLast={index === characters.length - 1}
-                collapsed={collapsedCards.has(character.id)}
-                onToggleCollapsed={() => toggleCollapsed(character.id)}
+                flipped={flippedCards.has(character.id)}
+                onToggleFlipped={() => toggleFlipped(character.id)}
               />
             ))}
           </View>

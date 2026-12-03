@@ -1,7 +1,8 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -12,7 +13,9 @@ import {useBooks} from '../../context/BookContext';
 import {useCharacters} from '../../context/CharacterContext';
 import {useContentLayout} from '../../hooks/useContentLayout';
 import {Character} from '../../types/army';
+import type {MesbgCombatProfile} from '../../types/mesbgProfile';
 import {ARMY_GUIDE_IDS} from '../../utils/characterBookLookup';
+import {findMesbgProfileByName} from '../../utils/mesbgProfiles';
 import {CompactStatCounter} from './CompactStatCounter';
 
 const BOOK_MENU_WIDTH = 184;
@@ -25,18 +28,33 @@ const SHORT_GUIDE_LABEL: Record<string, string> = {
   'armies-middle-earth': 'Middle-earth',
 };
 
+const COMBAT_STATS: {key: keyof MesbgCombatProfile; label: string}[] = [
+  {key: 'move', label: 'Mv'},
+  {key: 'fight', label: 'F'},
+  {key: 'shoot', label: 'Sht'},
+  {key: 'strength', label: 'S'},
+  {key: 'defence', label: 'D'},
+  {key: 'attacks', label: 'A'},
+  {key: 'courage', label: 'C'},
+  {key: 'intelligence', label: 'I'},
+];
+
 interface CharacterCardProps {
   character: Character;
   onMoveUp?: () => void;
   onMoveDown?: () => void;
   isFirst?: boolean;
   isLast?: boolean;
-  collapsed?: boolean;
-  onToggleCollapsed?: () => void;
+  flipped?: boolean;
+  onToggleFlipped?: () => void;
   /** Drop outer horizontal margins when parent lays out a grid. */
   flush?: boolean;
   /** Tablet grid: ellipsize after two lines (phone leaves name uncapped). */
   clampName?: boolean;
+}
+
+function formatCombatValue(value: number | null): string {
+  return value == null ? '–' : String(value);
 }
 
 export const CharacterCard: React.FC<CharacterCardProps> = ({
@@ -45,8 +63,8 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
   onMoveDown,
   isFirst,
   isLast,
-  collapsed = false,
-  onToggleCollapsed,
+  flipped = false,
+  onToggleFlipped,
   flush = false,
   clampName = false,
 }) => {
@@ -68,6 +86,9 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
   // even when the underlying algo score is still low.
   const isSoft = cachedRef?.confidence === 'soft';
   const [bookMenuOpen, setBookMenuOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  /** Front CompactStatCounter row height — applied to the flip face so size stays put. */
+  const [frontStatsHeight, setFrontStatsHeight] = useState<number | undefined>();
   const [menuAnchor, setMenuAnchor] = useState<{
     left: number;
     top: number;
@@ -76,6 +97,16 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
   const {width: windowWidth, height: windowHeight} = useWindowDimensions();
   const {isTablet} = useContentLayout();
   const bookMenuOffsetY = BOOK_MENU_OFFSET_Y[isTablet ? 'tablet' : 'phone'];
+
+  const profile = useMemo(
+    () => findMesbgProfileByName(character.name),
+    [character.name],
+  );
+  const hasRules =
+    !!profile &&
+    ((profile.specialRules?.length ?? 0) > 0 ||
+      (profile.heroicActions?.length ?? 0) > 0 ||
+      (profile.wargear?.length ?? 0) > 0);
 
   // Resolve / retry book page when the card appears (covers sticky misses +
   // characters added without tapping an autocomplete row).
@@ -155,10 +186,36 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
     );
   };
 
+  const closeRules = () => setRulesOpen(false);
+
+  const renderRulesSection = (title: string, items: string[]) => {
+    if (items.length === 0) {
+      return null;
+    }
+    return (
+      <View style={styles.rulesSection}>
+        <Text
+          style={[styles.rulesSectionTitle, {color: theme.colors.onSurface}]}>
+          {title}
+        </Text>
+        {items.map((item, index) => (
+          <Text
+            key={`${title}-${index}`}
+            style={[
+              styles.rulesItem,
+              {color: theme.colors.onSurfaceVariant},
+            ]}>
+            {item}
+          </Text>
+        ))}
+      </View>
+    );
+  };
+
   return (
     <View style={[styles.container, flush && styles.containerFlush]}>
       <Pressable
-        onPress={onToggleCollapsed}
+        onPress={onToggleFlipped}
         style={({pressed}) => [
           styles.card,
           {
@@ -167,10 +224,7 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
           },
           pressed && {opacity: 0.85},
         ]}>
-        <View
-          style={
-            collapsed ? styles.cardContentCollapsed : styles.cardContent
-          }>
+        <View style={styles.cardContent}>
           <View style={styles.header}>
             <View style={clampName ? styles.nameSlotClamped : styles.nameSlot}>
               <Text
@@ -185,94 +239,164 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
                 {character.name}
               </Text>
             </View>
-            {!collapsed && (
-              <View style={styles.actions}>
-                {showBook ? (
-                  <Pressable
-                    ref={softBtnRef}
-                    collapsable={false}
-                    accessibilityRole="button"
-                    accessibilityLabel={
-                      isSoft
-                        ? 'Guess character profile book'
-                        : 'Open character profile'
+            <View style={styles.actions}>
+              {flipped && profile?.points != null ? (
+                <Text
+                  style={[
+                    styles.pointsLabel,
+                    {color: theme.colors.onSurfaceVariant},
+                  ]}
+                  numberOfLines={1}>
+                  {profile.points}pts
+                </Text>
+              ) : null}
+              {showBook ? (
+                <Pressable
+                  ref={softBtnRef}
+                  collapsable={false}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    isSoft
+                      ? 'Guess character profile book'
+                      : 'Open character profile'
+                  }
+                  onPress={e => {
+                    e.stopPropagation?.();
+                    if (isSoft) {
+                      openBookMenu();
+                      return;
                     }
-                    onPress={e => {
-                      e.stopPropagation?.();
-                      if (isSoft) {
-                        openBookMenu();
-                        return;
-                      }
-                      openCharacterBook(character.name).catch(err =>
-                        console.warn('Open book failed', err),
-                      );
-                    }}
-                    style={({pressed}) => [
-                      styles.action,
-                      styles.infoBtn,
-                      {
-                        borderColor: theme.colors.outline,
-                        opacity: pressed ? 0.65 : 1,
-                      },
-                    ]}>
-                    {isSoft ? (
-                      <Text
+                    openCharacterBook(character.name).catch(err =>
+                      console.warn('Open book failed', err),
+                    );
+                  }}
+                  style={({pressed}) => [
+                    styles.action,
+                    styles.infoBtn,
+                    {
+                      borderColor: theme.colors.outline,
+                      opacity: pressed ? 0.65 : 1,
+                    },
+                  ]}>
+                  {isSoft ? (
+                    <Text
+                      style={[
+                        styles.softGlyph,
+                        {color: theme.colors.onSurface},
+                      ]}>
+                      ?
+                    </Text>
+                  ) : (
+                    /* Serif lowercase i: tittle, left top lip, stem, bilateral foot */
+                    <View style={styles.infoGlyph}>
+                      <View
                         style={[
-                          styles.softGlyph,
-                          {color: theme.colors.onSurface},
-                        ]}>
-                        ?
-                      </Text>
-                    ) : (
-                      /* Serif lowercase i: tittle, left top lip, stem, bilateral foot */
-                      <View style={styles.infoGlyph}>
+                          styles.infoDot,
+                          {backgroundColor: theme.colors.onSurface},
+                        ]}
+                      />
+                      <View style={styles.infoBody}>
                         <View
                           style={[
-                            styles.infoDot,
+                            styles.infoTopLip,
                             {backgroundColor: theme.colors.onSurface},
                           ]}
                         />
-                        <View style={styles.infoBody}>
-                          <View
-                            style={[
-                              styles.infoTopLip,
-                              {backgroundColor: theme.colors.onSurface},
-                            ]}
-                          />
-                          <View
-                            style={[
-                              styles.infoStem,
-                              {backgroundColor: theme.colors.onSurface},
-                            ]}
-                          />
-                          <View
-                            style={[
-                              styles.infoFoot,
-                              {backgroundColor: theme.colors.onSurface},
-                            ]}
-                          />
-                        </View>
+                        <View
+                          style={[
+                            styles.infoStem,
+                            {backgroundColor: theme.colors.onSurface},
+                          ]}
+                        />
+                        <View
+                          style={[
+                            styles.infoFoot,
+                            {backgroundColor: theme.colors.onSurface},
+                          ]}
+                        />
                       </View>
-                    )}
-                  </Pressable>
-                ) : null}
-                <Action label="↑" onPress={() => onMoveUp?.()} disabled={isFirst} />
-                <Action
-                  label="↓"
-                  onPress={() => onMoveDown?.()}
-                  disabled={isLast}
-                />
-                <Action
-                  label="DEL"
-                  onPress={() => deleteCharacter(character.id)}
-                  danger
-                />
-              </View>
-            )}
+                    </View>
+                  )}
+                </Pressable>
+              ) : null}
+              {flipped && hasRules ? (
+                <Action label="RULES" onPress={() => setRulesOpen(true)} />
+              ) : null}
+              {!flipped ? (
+                <>
+                  <Action
+                    label="↑"
+                    onPress={() => onMoveUp?.()}
+                    disabled={isFirst}
+                  />
+                  <Action
+                    label="↓"
+                    onPress={() => onMoveDown?.()}
+                    disabled={isLast}
+                  />
+                  <Action
+                    label="DEL"
+                    onPress={() => deleteCharacter(character.id)}
+                    danger
+                  />
+                </>
+              ) : null}
+            </View>
           </View>
 
-          {!collapsed && (
-            <View style={styles.statsContainer}>
+          {flipped ? (
+            <View
+              style={[
+                styles.statsContainer,
+                frontStatsHeight != null && {height: frontStatsHeight},
+              ]}>
+              {profile ? (
+                COMBAT_STATS.map(stat => (
+                  <View key={stat.key} style={styles.combatStat}>
+                    <View
+                      style={[
+                        styles.combatStatBlock,
+                        {
+                          borderColor: theme.colors.outline,
+                          backgroundColor: theme.colors.surface,
+                        },
+                      ]}>
+                      <Text
+                        style={[
+                          styles.combatValue,
+                          {color: theme.colors.onSurface},
+                        ]}>
+                        {formatCombatValue(profile.profile[stat.key])}
+                      </Text>
+                    </View>
+                    <Text
+                      style={[
+                        styles.combatLabel,
+                        {color: theme.colors.onSurface},
+                      ]}>
+                      {stat.label}
+                    </Text>
+                  </View>
+                ))
+              ) : (
+                <Text
+                  style={[
+                    styles.noProfile,
+                    {color: theme.colors.onSurfaceVariant},
+                  ]}>
+                  No profile data
+                </Text>
+              )}
+            </View>
+          ) : (
+            <View
+              style={styles.statsContainer}
+              onLayout={e => {
+                const h = Math.round(e.nativeEvent.layout.height);
+                if (h > 0 && h !== frontStatsHeight) {
+                  setFrontStatsHeight(h);
+                }
+              }}>
               <CompactStatCounter
                 label="Wounds"
                 value={character.wounds}
@@ -398,6 +522,71 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
           ) : null}
         </View>
       </Modal>
+
+      <Modal
+        visible={rulesOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={closeRules}>
+        <View style={styles.rulesRoot}>
+          <Pressable
+            style={styles.rulesScrim}
+            onPress={closeRules}
+            accessibilityLabel="Dismiss rules"
+          />
+          <View
+            style={[
+              styles.rulesPanel,
+              {
+                backgroundColor: theme.colors.surface,
+                borderColor: theme.colors.outline,
+              },
+            ]}>
+            <View style={styles.rulesHeader}>
+              <View style={styles.rulesHeaderLeft}>
+                <View
+                  style={[styles.menuDot, {backgroundColor: NOTHING_RED}]}
+                />
+                <Text
+                  style={[styles.menuTitle, {color: theme.colors.onSurface}]}>
+                  RULES
+                </Text>
+              </View>
+              <Pressable
+                onPress={closeRules}
+                style={({pressed}) => [
+                  styles.action,
+                  {
+                    borderColor: theme.colors.outline,
+                    opacity: pressed ? 0.65 : 1,
+                  },
+                ]}>
+                <Text
+                  style={[
+                    styles.actionLabel,
+                    {color: theme.colors.onSurface},
+                  ]}>
+                  CLOSE
+                </Text>
+              </Pressable>
+            </View>
+            <ScrollView
+              style={styles.rulesScroll}
+              contentContainerStyle={styles.rulesScrollContent}
+              showsVerticalScrollIndicator={false}>
+              {renderRulesSection(
+                'SPECIAL RULES',
+                profile?.specialRules ?? [],
+              )}
+              {renderRulesSection(
+                'HEROIC ACTIONS',
+                profile?.heroicActions ?? [],
+              )}
+              {renderRulesSection('WARGEAR', profile?.wargear ?? [])}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -417,10 +606,6 @@ const styles = StyleSheet.create({
   },
   cardContent: {
     paddingVertical: 12,
-    paddingHorizontal: 12,
-  },
-  cardContentCollapsed: {
-    paddingVertical: 14,
     paddingHorizontal: 12,
   },
   header: {
@@ -522,6 +707,48 @@ const styles = StyleSheet.create({
     marginTop: 10,
     gap: 4,
   },
+  combatStat: {
+    alignItems: 'center',
+    gap: 4,
+    flex: 1,
+    height: '100%',
+  },
+  combatStatBlock: {
+    width: '100%',
+    flex: 1,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  combatValue: {
+    fontSize: 18,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+    includeFontPadding: false,
+  },
+  combatLabel: {
+    fontSize: 11,
+    lineHeight: 13,
+    letterSpacing: 0.6,
+    fontWeight: '700',
+    textAlign: 'center',
+    textTransform: 'uppercase',
+    includeFontPadding: false,
+  },
+  noProfile: {
+    flex: 1,
+    textAlign: 'center',
+    alignSelf: 'center',
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.4,
+  },
+  pointsLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.4,
+    paddingHorizontal: 2,
+  },
 
   menuRoot: {
     flex: 1,
@@ -562,5 +789,56 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.5,
+  },
+
+  rulesRoot: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+  },
+  rulesScrim: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+  },
+  rulesPanel: {
+    borderWidth: 1,
+    maxHeight: '70%',
+    paddingTop: 12,
+    paddingBottom: 8,
+    zIndex: 1,
+  },
+  rulesHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingBottom: 10,
+    gap: 8,
+  },
+  rulesHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  rulesScroll: {
+    maxHeight: 420,
+  },
+  rulesScrollContent: {
+    paddingHorizontal: 14,
+    paddingBottom: 12,
+    gap: 14,
+  },
+  rulesSection: {
+    gap: 6,
+  },
+  rulesSectionTitle: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+  },
+  rulesItem: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '500',
   },
 });
