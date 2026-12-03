@@ -32,13 +32,17 @@ const SHORT_GUIDE_LABEL: Record<string, string> = {
   'armies-middle-earth': 'Middle-earth',
 };
 
-const COMBAT_STATS: {key: keyof MesbgCombatProfile; label: string}[] = [
+const COMBAT_STATS: {
+  key: keyof MesbgCombatProfile | 'wounds';
+  label: string;
+}[] = [
   {key: 'move', label: 'Mv'},
-  {key: 'fight', label: 'F'},
-  {key: 'shoot', label: 'Sht'},
+  {key: 'fight', label: 'Fv'},
+  {key: 'shoot', label: 'Sv'},
   {key: 'strength', label: 'S'},
   {key: 'defence', label: 'D'},
   {key: 'attacks', label: 'A'},
+  {key: 'wounds', label: 'W'},
   {key: 'courage', label: 'C'},
   {key: 'intelligence', label: 'I'},
 ];
@@ -513,7 +517,11 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
                           styles.combatValue,
                           {color: theme.colors.onSurface},
                         ]}>
-                        {formatCombatValue(profile.profile[stat.key])}
+                        {formatCombatValue(
+                          stat.key === 'wounds'
+                            ? profile.wounds
+                            : profile.profile[stat.key],
+                        )}
                       </Text>
                     </View>
                     <Text
@@ -955,6 +963,7 @@ const styles = StyleSheet.create({
   combatStatBlock: {
     width: '100%',
     flex: 1,
+    marginVertical: 4,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',

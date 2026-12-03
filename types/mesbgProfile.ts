@@ -4,7 +4,7 @@ export type MesbgProfileRole = 'hero' | 'warrior';
 
 export type MesbgAlignment = 'good' | 'evil';
 
-/** Combat profile line: Mv, Fv, Sv, S, D, A, C, I (shoot stored as the Sv target number). */
+/** Combat profile line: Mv, Fv, Sv, S, D, A (+ W on card), C, I (shoot = Sv target). */
 export type MesbgCombatProfile = {
   move: number | null;
   fight: number | null;
