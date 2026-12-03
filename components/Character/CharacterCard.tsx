@@ -10,14 +10,14 @@ import {Text, useTheme} from 'react-native-paper';
 import {NOTHING_RED} from '../../constants/nothingTheme';
 import {useBooks} from '../../context/BookContext';
 import {useCharacters} from '../../context/CharacterContext';
+import {useContentLayout} from '../../hooks/useContentLayout';
 import {Character} from '../../types/army';
 import {ARMY_GUIDE_IDS} from '../../utils/characterBookLookup';
 import {CompactStatCounter} from './CompactStatCounter';
 
 const BOOK_MENU_WIDTH = 184;
-/** Vertical gap below the ? control. Option A (saved): 32. */
-const BOOK_MENU_OFFSET_Y_OPTION_A = 32;
-const BOOK_MENU_OFFSET_Y = BOOK_MENU_OFFSET_Y_OPTION_A - 52 + 20 - 6; // temp nudge
+/** pt below the ? control (phone needs a touch more clearance). */
+const BOOK_MENU_OFFSET_Y = {tablet: -6, phone: 19} as const;
 
 const SHORT_GUIDE_LABEL: Record<string, string> = {
   'armies-lotr': 'Lord of the Rings',
@@ -74,6 +74,8 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
   } | null>(null);
   const softBtnRef = useRef<View>(null);
   const {width: windowWidth, height: windowHeight} = useWindowDimensions();
+  const {isTablet} = useContentLayout();
+  const bookMenuOffsetY = BOOK_MENU_OFFSET_Y[isTablet ? 'tablet' : 'phone'];
 
   // Resolve / retry book page when the card appears (covers sticky misses +
   // characters added without tapping an autocomplete row).
@@ -128,7 +130,10 @@ export const CharacterCard: React.FC<CharacterCardProps> = ({
   const openBookMenu = () => {
     softBtnRef.current?.measureInWindow((x, y, w, h) => {
       // Sit directly under the ?, hanging left from its right edge.
-      const top = Math.min(y + h + BOOK_MENU_OFFSET_Y, Math.max(8, windowHeight - 240));
+      const top = Math.min(
+        y + h + bookMenuOffsetY,
+        Math.max(8, windowHeight - 240),
+      );
       const left = Math.min(
         Math.max(8, x + w - BOOK_MENU_WIDTH),
         windowWidth - BOOK_MENU_WIDTH - 8,

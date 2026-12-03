@@ -38,7 +38,7 @@
         android:exported="false"
         android:label="@string/app_name"
         android:configChanges="orientation|screenLayout|screenSize|smallestScreenSize|keyboardHidden"
-        android:theme="@style/AppTheme" />
+        android:theme="@style/PdfViewerTheme" />
 
       <provider
         android:name="androidx.core.content.FileProvider"

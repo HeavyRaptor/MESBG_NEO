@@ -61,6 +61,9 @@ class PdfViewerActivity : AppCompatActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+      window.isNavigationBarContrastEnforced = false
+    }
     setContentView(R.layout.activity_pdf_viewer)
 
     pageImage = findViewById(R.id.pageImage)

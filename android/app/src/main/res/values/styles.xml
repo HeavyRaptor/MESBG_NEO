@@ -10,4 +10,13 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
     </style>
 
+    <!-- Dark chrome for PDF viewer — AppTheme's white windowBackground showed as a
+         top strip under the transparent status bar (especially on tablets). -->
+    <style name="PdfViewerTheme" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">#111111</item>
+        <item name="android:statusBarColor">#111111</item>
+        <item name="android:navigationBarColor">#111111</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
 </resources>
