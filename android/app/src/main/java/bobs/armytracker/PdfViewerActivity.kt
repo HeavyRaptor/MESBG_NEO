@@ -37,19 +37,27 @@ class PdfViewerActivity : AppCompatActivity() {
   private var currentBitmap: Bitmap? = null
   private var renderGeneration = 0
   private var rejectArmed = false
+  private var resetArmed = false
+  private var menuOpen = false
+  private var softMatch = false
   private var characterName: String? = null
   private var matchBookId: String? = null
   private val mainHandler = Handler(Looper.getMainLooper())
-  private val disarmReject = Runnable {
+  private val disarmConfirm = Runnable {
     rejectArmed = false
+    resetArmed = false
     rejectBtn?.text = "Reject"
+    resetBtn?.text = "Reset"
   }
 
   private lateinit var pageImage: ZoomableImageView
   private lateinit var pageLabel: TextView
   private lateinit var prevBtn: TextView
   private lateinit var nextBtn: TextView
+  private var setBtn: TextView? = null
   private var rejectBtn: TextView? = null
+  private var resetBtn: TextView? = null
+  private var overflowBtn: TextView? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -59,14 +67,29 @@ class PdfViewerActivity : AppCompatActivity() {
     pageLabel = findViewById(R.id.pageLabel)
     prevBtn = findViewById(R.id.prevBtn)
     nextBtn = findViewById(R.id.nextBtn)
+    setBtn = findViewById(R.id.setBtn)
     rejectBtn = findViewById(R.id.rejectBtn)
+    resetBtn = findViewById(R.id.resetBtn)
+    overflowBtn = findViewById(R.id.overflowBtn)
     findViewById<TextView>(R.id.closeBtn).setOnClickListener { finish() }
 
     characterName = intent.getStringExtra(EXTRA_CHARACTER_NAME)
     matchBookId = intent.getStringExtra(EXTRA_BOOK_ID)
+    softMatch = intent.getBooleanExtra(EXTRA_SOFT_MATCH, false)
     if (!characterName.isNullOrBlank() && !matchBookId.isNullOrBlank()) {
-      rejectBtn?.visibility = View.VISIBLE
+      // SET / Reject / Reset live under ⋮ for every character match (soft or high).
+      overflowBtn?.visibility = View.VISIBLE
+      overflowBtn?.setOnClickListener { toggleMenu() }
+      setBtn?.setOnClickListener { onSetTapped() }
       rejectBtn?.setOnClickListener { onRejectTapped() }
+      resetBtn?.setOnClickListener { onResetTapped() }
+      // Soft (`?`) opens start with ⋮ expanded so SET is immediate.
+      if (softMatch) {
+        menuOpen = true
+        setBtn?.visibility = View.VISIBLE
+        rejectBtn?.visibility = View.VISIBLE
+        resetBtn?.visibility = View.VISIBLE
+      }
     }
 
     val path = intent.getStringExtra(EXTRA_PATH)
@@ -117,6 +140,45 @@ class PdfViewerActivity : AppCompatActivity() {
     }
   }
 
+  private fun toggleMenu() {
+    menuOpen = !menuOpen
+    rejectArmed = false
+    resetArmed = false
+    rejectBtn?.text = "Reject"
+    resetBtn?.text = "Reset"
+    mainHandler.removeCallbacks(disarmConfirm)
+    val vis = if (menuOpen) View.VISIBLE else View.GONE
+    setBtn?.visibility = vis
+    rejectBtn?.visibility = vis
+    resetBtn?.visibility = vis
+  }
+
+  private fun onSetTapped() {
+    val name = characterName
+    val bookId = matchBookId
+    if (name.isNullOrBlank() || bookId.isNullOrBlank()) {
+      return
+    }
+    val page = currentIndex + 1
+    // Visible page — not the original soft algo guess.
+    // Persist to disk first: PDF→JS events are unreliable while this activity
+    // is foreground (EPUB confirms in-JS and works; ME PDF did not).
+    PendingBookMatchStore.enqueue(
+        this,
+        ACTION_CONFIRM,
+        name,
+        bookId,
+        page,
+    )
+    emitMatchEvent(EVENT_MATCH_CONFIRMED, name, bookId, page)
+    softMatch = false
+    // Keep SET available under ⋮; just collapse the menu.
+    menuOpen = false
+    setBtn?.visibility = View.GONE
+    rejectBtn?.visibility = View.GONE
+    resetBtn?.visibility = View.GONE
+  }
+
   private fun onRejectTapped() {
     val name = characterName
     val bookId = matchBookId
@@ -125,31 +187,79 @@ class PdfViewerActivity : AppCompatActivity() {
     }
     if (!rejectArmed) {
       rejectArmed = true
+      resetArmed = false
+      resetBtn?.text = "Reset"
       rejectBtn?.text = "Sure?"
-      mainHandler.removeCallbacks(disarmReject)
-      mainHandler.postDelayed(disarmReject, 3000L)
+      mainHandler.removeCallbacks(disarmConfirm)
+      mainHandler.postDelayed(disarmConfirm, 3000L)
       return
     }
-    mainHandler.removeCallbacks(disarmReject)
+    mainHandler.removeCallbacks(disarmConfirm)
     rejectArmed = false
-    emitMatchRejected(name, bookId, currentIndex + 1)
+    val page = currentIndex + 1
+    PendingBookMatchStore.enqueue(this, ACTION_REJECT, name, bookId, page)
+    emitMatchEvent(EVENT_MATCH_REJECTED, name, bookId, page)
     finish()
   }
 
-  private fun emitMatchRejected(characterName: String, bookId: String, page: Int) {
+  private fun onResetTapped() {
+    val name = characterName
+    if (name.isNullOrBlank()) {
+      return
+    }
+    if (!resetArmed) {
+      resetArmed = true
+      rejectArmed = false
+      rejectBtn?.text = "Reject"
+      resetBtn?.text = "Sure?"
+      mainHandler.removeCallbacks(disarmConfirm)
+      mainHandler.postDelayed(disarmConfirm, 3000L)
+      return
+    }
+    mainHandler.removeCallbacks(disarmConfirm)
+    resetArmed = false
+    val page = currentIndex + 1
+    PendingBookMatchStore.enqueue(this, ACTION_RESET, name, matchBookId, page)
+    emitMatchEvent(EVENT_MATCH_RESET, name, matchBookId, page)
+    finish()
+  }
+
+  private fun emitMatchEvent(
+      event: String,
+      characterName: String,
+      bookId: String?,
+      page: Int,
+  ) {
     try {
       val app = application as? ReactApplication ?: return
       val ctx = app.reactNativeHost.reactInstanceManager.currentReactContext ?: return
       val map = Arguments.createMap().apply {
         putString("characterName", characterName)
-        putString("bookId", bookId)
+        if (!bookId.isNullOrBlank()) {
+          putString("bookId", bookId)
+        }
         putInt("page", page)
       }
-      ctx
-          .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
-          .emit(EVENT_MATCH_REJECTED, map)
+      // Prefer emitDeviceEvent (reliably reaches JS DeviceEventEmitter).
+      ctx.emitDeviceEvent(event, map)
     } catch (e: Exception) {
-      Log.w(TAG, "Could not emit match rejected", e)
+      Log.w(TAG, "Could not emit $event", e)
+      try {
+        val app = application as? ReactApplication ?: return
+        val ctx = app.reactNativeHost.reactInstanceManager.currentReactContext ?: return
+        val map = Arguments.createMap().apply {
+          putString("characterName", characterName)
+          if (!bookId.isNullOrBlank()) {
+            putString("bookId", bookId)
+          }
+          putInt("page", page)
+        }
+        ctx
+            .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
+            .emit(event, map)
+      } catch (e2: Exception) {
+        Log.w(TAG, "Fallback emit $event failed", e2)
+      }
     }
   }
 
@@ -249,7 +359,7 @@ class PdfViewerActivity : AppCompatActivity() {
   }
 
   override fun onDestroy() {
-    mainHandler.removeCallbacks(disarmReject)
+    mainHandler.removeCallbacks(disarmConfirm)
     renderGeneration++
     pageImage.setImageBitmap(null)
     currentBitmap?.recycle()
@@ -267,7 +377,13 @@ class PdfViewerActivity : AppCompatActivity() {
     const val EXTRA_PAGE = "pdf_page"
     const val EXTRA_CHARACTER_NAME = "pdf_character_name"
     const val EXTRA_BOOK_ID = "pdf_book_id"
+    const val EXTRA_SOFT_MATCH = "pdf_soft_match"
     const val EVENT_MATCH_REJECTED = "mesbgBookMatchRejected"
+    const val EVENT_MATCH_CONFIRMED = "mesbgBookMatchConfirmed"
+    const val EVENT_MATCH_RESET = "mesbgBookMatchReset"
+    const val ACTION_CONFIRM = "confirm"
+    const val ACTION_REJECT = "reject"
+    const val ACTION_RESET = "reset"
     private const val STATE_INDEX = "pdf_current_index"
     /** Longest edge cap (px). */
     private const val MAX_EDGE_PX = 2048

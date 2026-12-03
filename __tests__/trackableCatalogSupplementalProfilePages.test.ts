@@ -28,7 +28,10 @@ beforeAll(() => {
 describe('supplemental · trackable catalog (outside three army guides)', () => {
   it.each(cases)('$name', async ({name}) => {
     expect(expectedFromLists(name)).toBeUndefined();
-    const hit = await lookupCharacterInArmyGuides(name, ARMY_GUIDE_IMPORTED);
+    // Soft guesses are UI-only; confirmation still expects no high match.
+    const hit = await lookupCharacterInArmyGuides(name, ARMY_GUIDE_IMPORTED, [], [], {
+      allowSoft: false,
+    });
     expect(hit).toBeNull();
   });
 });

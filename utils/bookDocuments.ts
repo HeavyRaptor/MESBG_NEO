@@ -14,7 +14,7 @@ type BookDocumentsNative = {
   openStored: (
     bookId: string,
     page: number,
-    opts?: {characterName?: string; bookId?: string},
+    opts?: {characterName?: string; bookId?: string; softMatch?: boolean},
   ) => Promise<boolean>;
   unpackEpub: (
     bookId: string,
@@ -27,6 +27,15 @@ type BookDocumentsNative = {
   readPdfCachedPage: (bookId: string, page: number) => Promise<string>;
   setPhoneRotationAllowed: (allowed: boolean) => Promise<boolean>;
   applyEpubWebViewSettings: () => Promise<boolean>;
+  /** Drain PDF viewer SET/Reject/Reset actions persisted while native UI was open. */
+  pollPendingMatchActions: () => Promise<
+    Array<{
+      action: string;
+      characterName: string;
+      bookId?: string;
+      page: number;
+    }>
+  >;
 };
 
 const Native = NativeModules.BookDocuments as BookDocumentsNative | undefined;
@@ -54,7 +63,7 @@ export const bookDocuments = {
   openStored(
     bookId: string,
     page = 1,
-    opts?: {characterName?: string; bookId?: string},
+    opts?: {characterName?: string; bookId?: string; softMatch?: boolean},
   ) {
     return requireNative().openStored(bookId, page, opts ?? null);
   },
@@ -84,5 +93,11 @@ export const bookDocuments = {
       return Promise.resolve(false);
     }
     return Native.applyEpubWebViewSettings();
+  },
+  pollPendingMatchActions() {
+    if (!Native || Platform.OS !== 'android' || !Native.pollPendingMatchActions) {
+      return Promise.resolve([]);
+    }
+    return Native.pollPendingMatchActions();
   },
 };

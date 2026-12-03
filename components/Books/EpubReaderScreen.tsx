@@ -12,9 +12,11 @@ export interface EpubOpenRequest {
   spine: string[];
   page: number;
   title: string;
-  /** When opened from a character profile match — enables reject. */
+  /** When opened from a character profile match — enables reject/reset. */
   characterName?: string;
   bookId?: string;
+  /** Soft (`?`) open — show Set until the visible page is confirmed. */
+  softMatch?: boolean;
 }
 
 /**
@@ -75,29 +77,43 @@ export const EpubReaderScreen: React.FC<{
   onClose: () => void;
 }> = ({request, onClose}) => {
   const theme = useTheme();
-  const {rejectCharacterBookMatch} = useBooks();
+  const {
+    openCharacterBook,
+    rejectCharacterBookMatch,
+    confirmCharacterBookMatch,
+    resetCharacterBookMatch,
+  } = useBooks();
   const webRef = useRef<WebView>(null);
   const [viewerWidth, setViewerWidth] = useState(0);
   const [page, setPage] = useState(
     Math.min(Math.max(request.page, 1), request.spine.length || 1),
   );
+  const [menuOpen, setMenuOpen] = useState(Boolean(request.softMatch));
   const [rejectArmed, setRejectArmed] = useState(false);
-  const rejectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [resetArmed, setResetArmed] = useState(false);
+  const armTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const total = request.spine.length;
   const uri = request.spine[page - 1]
     ? `file://${request.spine[page - 1]}`
     : undefined;
-  const canReject = Boolean(request.characterName && request.bookId);
+  const canMatchActions = Boolean(request.characterName && request.bookId);
 
   useEffect(() => {
     bookDocuments.setPhoneRotationAllowed(true).catch(() => undefined);
     return () => {
       bookDocuments.setPhoneRotationAllowed(false).catch(() => undefined);
-      if (rejectTimer.current) {
-        clearTimeout(rejectTimer.current);
+      if (armTimer.current) {
+        clearTimeout(armTimer.current);
       }
     };
   }, []);
+
+  useEffect(() => {
+    // Soft (`?`) opens start with ⋮ expanded so SET is immediate.
+    setMenuOpen(Boolean(request.softMatch));
+    setRejectArmed(false);
+    setResetArmed(false);
+  }, [request.softMatch, request.characterName, request.bookId, request.page]);
 
   const applyFit = useCallback(async () => {
     if (viewerWidth <= 0) {
@@ -134,40 +150,70 @@ export const EpubReaderScreen: React.FC<{
     onClose();
   }, [onClose]);
 
-  const armRejectReset = useCallback(() => {
-    if (rejectTimer.current) {
-      clearTimeout(rejectTimer.current);
+  const clearArm = useCallback(() => {
+    if (armTimer.current) {
+      clearTimeout(armTimer.current);
     }
-    rejectTimer.current = setTimeout(() => setRejectArmed(false), 3000);
+    armTimer.current = setTimeout(() => {
+      setRejectArmed(false);
+      setResetArmed(false);
+    }, 3000);
   }, []);
 
-  const onRejectPress = useCallback(async () => {
-    if (!canReject || !request.characterName || !request.bookId) {
+  const onSetPress = useCallback(async () => {
+    if (!request.characterName || !request.bookId) {
       return;
     }
-    if (!rejectArmed) {
-      setRejectArmed(true);
-      armRejectReset();
-      return;
-    }
-    if (rejectTimer.current) {
-      clearTimeout(rejectTimer.current);
-    }
-    setRejectArmed(false);
     try {
-      await rejectCharacterBookMatch(
+      // Visible page — not the original soft algo guess.
+      await confirmCharacterBookMatch(
         request.characterName,
         request.bookId,
         page,
       );
+      setMenuOpen(false);
+      setRejectArmed(false);
+      setResetArmed(false);
+    } catch (e) {
+      console.warn('Confirm EPUB match failed', e);
+    }
+  }, [confirmCharacterBookMatch, page, request.bookId, request.characterName]);
+
+  const onRejectPress = useCallback(async () => {
+    if (!canMatchActions || !request.characterName || !request.bookId) {
+      return;
+    }
+    if (!rejectArmed) {
+      setRejectArmed(true);
+      setResetArmed(false);
+      clearArm();
+      return;
+    }
+    if (armTimer.current) {
+      clearTimeout(armTimer.current);
+    }
+    setRejectArmed(false);
+    setMenuOpen(false);
+    const characterName = request.characterName;
+    try {
+      const next = await rejectCharacterBookMatch(
+        characterName,
+        request.bookId,
+        page,
+      );
+      handleClose();
+      if (next) {
+        await openCharacterBook(characterName, next);
+      }
     } catch (e) {
       console.warn('Reject EPUB match failed', e);
+      handleClose();
     }
-    handleClose();
   }, [
-    armRejectReset,
-    canReject,
+    canMatchActions,
+    clearArm,
     handleClose,
+    openCharacterBook,
     page,
     rejectArmed,
     rejectCharacterBookMatch,
@@ -175,9 +221,46 @@ export const EpubReaderScreen: React.FC<{
     request.characterName,
   ]);
 
+  const onResetPress = useCallback(async () => {
+    if (!canMatchActions || !request.characterName) {
+      return;
+    }
+    if (!resetArmed) {
+      setResetArmed(true);
+      setRejectArmed(false);
+      clearArm();
+      return;
+    }
+    if (armTimer.current) {
+      clearTimeout(armTimer.current);
+    }
+    setResetArmed(false);
+    setMenuOpen(false);
+    const characterName = request.characterName;
+    try {
+      const next = await resetCharacterBookMatch(characterName);
+      handleClose();
+      if (next) {
+        await openCharacterBook(characterName, next);
+      }
+    } catch (e) {
+      console.warn('Reset EPUB match failed', e);
+      handleClose();
+    }
+  }, [
+    canMatchActions,
+    clearArm,
+    handleClose,
+    openCharacterBook,
+    request.characterName,
+    resetArmed,
+    resetCharacterBookMatch,
+  ]);
+
   const chromeBg = theme.colors.background;
   const chromeFg = theme.colors.onSurface;
   const chromeBorder = theme.colors.outlineVariant;
+  const neutralBorder = theme.colors.outline;
 
   return (
     <View style={[styles.wrap, {backgroundColor: chromeBg}]}>
@@ -192,20 +275,74 @@ export const EpubReaderScreen: React.FC<{
           <Text style={[styles.title, {color: chromeFg}]} numberOfLines={1}>
             {request.title} · {page}/{total}
           </Text>
-          {canReject ? (
+          {canMatchActions && menuOpen ? (
+            <>
+              <Pressable
+                onPress={onSetPress}
+                accessibilityLabel="Set visible page as profile"
+                style={({pressed}) => [
+                  styles.chromeBtn,
+                  styles.setBtn,
+                  {
+                    borderColor: NOTHING_RED,
+                    opacity: pressed ? 0.7 : 1,
+                  },
+                ]}>
+                <Text style={[styles.chromeBtnLabel, {color: NOTHING_RED}]}>
+                  SET
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={onRejectPress}
+                style={({pressed}) => [
+                  styles.chromeBtn,
+                  styles.rejectBtn,
+                  {
+                    borderColor: NOTHING_RED,
+                    opacity: pressed ? 0.7 : 1,
+                  },
+                ]}>
+                <Text style={[styles.chromeBtnLabel, {color: NOTHING_RED}]}>
+                  {rejectArmed ? 'Sure?' : 'Reject'}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={onResetPress}
+                style={({pressed}) => [
+                  styles.chromeBtn,
+                  styles.resetBtn,
+                  {
+                    borderColor: NOTHING_RED,
+                    opacity: pressed ? 0.7 : 1,
+                  },
+                ]}>
+                <Text style={[styles.chromeBtnLabel, {color: NOTHING_RED}]}>
+                  {resetArmed ? 'Sure?' : 'Reset'}
+                </Text>
+              </Pressable>
+            </>
+          ) : null}
+          {canMatchActions ? (
             <Pressable
-              onPress={onRejectPress}
+              onPress={() => {
+                setMenuOpen(o => !o);
+                setRejectArmed(false);
+                setResetArmed(false);
+              }}
+              accessibilityLabel="Match actions"
               style={({pressed}) => [
                 styles.chromeBtn,
-                styles.rejectBtn,
+                styles.overflowBtn,
                 {
-                  borderColor: chromeFg,
+                  borderColor: NOTHING_RED,
                   opacity: pressed ? 0.7 : 1,
                 },
               ]}>
-              <Text style={[styles.chromeBtnLabel, {color: chromeFg}]}>
-                {rejectArmed ? 'Sure?' : 'Reject'}
-              </Text>
+              <View style={styles.dotsCol}>
+                <View style={[styles.dot, {backgroundColor: NOTHING_RED}]} />
+                <View style={[styles.dot, {backgroundColor: NOTHING_RED}]} />
+                <View style={[styles.dot, {backgroundColor: NOTHING_RED}]} />
+              </View>
             </Pressable>
           ) : null}
           <Pressable
@@ -213,9 +350,9 @@ export const EpubReaderScreen: React.FC<{
             style={({pressed}) => [
               styles.chromeBtn,
               styles.closeBtn,
-              {borderColor: NOTHING_RED, opacity: pressed ? 0.7 : 1},
+              {borderColor: neutralBorder, opacity: pressed ? 0.7 : 1},
             ]}>
-            <Text style={[styles.chromeBtnLabel, {color: NOTHING_RED}]}>
+            <Text style={[styles.chromeBtnLabel, {color: chromeFg}]}>
               CLOSE
             </Text>
           </Pressable>
@@ -300,7 +437,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: 8,
+    gap: 6,
   },
   title: {
     flex: 1,
@@ -316,10 +453,32 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 12,
   },
+  setBtn: {
+    minWidth: 52,
+    paddingHorizontal: 10,
+  },
   /** Fixed width so Reject → Sure? does not resize the bar. */
   rejectBtn: {
     width: 72,
     paddingHorizontal: 0,
+  },
+  resetBtn: {
+    width: 72,
+    paddingHorizontal: 0,
+  },
+  overflowBtn: {
+    width: 32,
+    paddingHorizontal: 0,
+  },
+  dotsCol: {
+    height: 14,
+    width: 4,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  dot: {
+    width: 3,
+    height: 3,
   },
   closeBtn: {
     minWidth: 72,

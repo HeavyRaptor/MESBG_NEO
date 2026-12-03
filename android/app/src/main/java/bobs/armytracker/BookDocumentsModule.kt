@@ -101,6 +101,43 @@ class BookDocumentsModule(private val reactContext: ReactApplicationContext) :
 
   override fun getName(): String = NAME
 
+  /** Required for RN NativeEventEmitter subscriptions (reject/confirm/reset). */
+  @ReactMethod
+  fun addListener(eventName: String) {
+    // no-op — events are emitted via RCTDeviceEventEmitter / emitDeviceEvent
+  }
+
+  @ReactMethod
+  fun removeListeners(count: Int) {
+    // no-op
+  }
+
+  /**
+   * Drain durable PDF viewer actions (SET / Reject / Reset) written while the
+   * native activity was open. JS should call this on AppState active.
+   */
+  @ReactMethod
+  fun pollPendingMatchActions(promise: Promise) {
+    try {
+      val arr = PendingBookMatchStore.drain(reactContext)
+      val out = Arguments.createArray()
+      for (i in 0 until arr.length()) {
+        val obj = arr.optJSONObject(i) ?: continue
+        val map = Arguments.createMap()
+        map.putString("action", obj.optString("action"))
+        map.putString("characterName", obj.optString("characterName"))
+        if (obj.has("bookId") && !obj.isNull("bookId")) {
+          map.putString("bookId", obj.optString("bookId"))
+        }
+        map.putInt("page", obj.optInt("page", 0))
+        out.pushMap(map)
+      }
+      promise.resolve(out)
+    } catch (e: Exception) {
+      promise.reject("E_POLL_MATCH", e.message, e)
+    }
+  }
+
   /**
    * Phones are portrait-locked in [MainActivity]; unlock while an EPUB (or similar)
    * reader is open so it can rotate like [PdfViewerActivity].
@@ -300,12 +337,17 @@ class BookDocumentsModule(private val reactContext: ReactApplicationContext) :
           } else {
             bookId
           }
+      val softMatch =
+          options != null &&
+              options.hasKey("softMatch") &&
+              options.getBoolean("softMatch")
       // In-app viewer: system PDF apps usually ignore page extras/fragments.
       val view =
           Intent(reactContext, PdfViewerActivity::class.java).apply {
             putExtra(PdfViewerActivity.EXTRA_PATH, file.absolutePath)
             putExtra(PdfViewerActivity.EXTRA_PAGE, page.coerceAtLeast(1))
             putExtra(PdfViewerActivity.EXTRA_BOOK_ID, matchBookId)
+            putExtra(PdfViewerActivity.EXTRA_SOFT_MATCH, softMatch)
             if (!characterName.isNullOrBlank()) {
               putExtra(PdfViewerActivity.EXTRA_CHARACTER_NAME, characterName)
             }

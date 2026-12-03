@@ -8,7 +8,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import {DeviceEventEmitter, NativeEventEmitter, NativeModules, Platform} from 'react-native';
+import {AppState, DeviceEventEmitter, NativeEventEmitter, NativeModules, Platform} from 'react-native';
 import bookCatalogJson from '../assets/books/bookCatalog.json';
 import {EpubOpenRequest} from '../components/Books/EpubReaderScreen';
 import {
@@ -24,6 +24,7 @@ import {
   ARMY_GUIDE_IDS,
   clearBookPageTextCache,
   lookupCharacterInArmyGuides,
+  MIN_PROFILE_SCORE,
 } from '../utils/characterBookLookup';
 import {indexEpub, pathForPage} from '../utils/epubIndex';
 
@@ -33,10 +34,14 @@ const OFFICIAL_IDS = new Set(OFFICIAL_CATALOG.map(b => b.id));
 const OTHER_BOOKS_KEY = '@mesbg/otherBooks/v1';
 // Bump when lookup sources/scorer/cache shape change so stale hits clear.
 /** Bump when lookup strategy changes or stale misses must clear. */
-const CHAR_BOOK_CACHE_KEY = '@mesbg/characterBookCache/v19';
+const CHAR_BOOK_CACHE_KEY = '@mesbg/characterBookCache/v21';
 
 /** Native PDF viewer emits this after a confirmed reject. */
 export const BOOK_MATCH_REJECTED_EVENT = 'mesbgBookMatchRejected';
+/** Native PDF viewer: user confirmed soft match as the real page. */
+export const BOOK_MATCH_CONFIRMED_EVENT = 'mesbgBookMatchConfirmed';
+/** Native PDF viewer: wipe cached page + rejects for this character. */
+export const BOOK_MATCH_RESET_EVENT = 'mesbgBookMatchReset';
 
 export type OtherBookMeta = {
   id: string;
@@ -58,7 +63,7 @@ interface BookContextType {
   /** Background lookup; caches hit or miss. Safe to fire-and-forget. */
   ensureCharacterBookLookup: (name: string) => Promise<CharacterBookRef | null>;
   /**
-   * Reject the current match page, re-lookup excluding it, update card i.
+   * Reject the current match page, re-lookup excluding it, update card i/?.
    * Returns the replacement hit (or null).
    */
   rejectCharacterBookMatch: (
@@ -66,7 +71,35 @@ interface BookContextType {
     bookId: string,
     page: number,
   ) => Promise<CharacterBookRef | null>;
-  openCharacterBook: (name: string) => Promise<void>;
+  /**
+   * Pin the currently visible page as the confirmed match (confidence high).
+   * Turns card `?` into `i` — no book-choice menu on later opens.
+   */
+  confirmCharacterBookMatch: (
+    name: string,
+    bookId: string,
+    page: number,
+  ) => Promise<CharacterBookRef>;
+  /**
+   * Clear confirmed/soft page and all rejects for this character, then re-lookup.
+   */
+  resetCharacterBookMatch: (name: string) => Promise<CharacterBookRef | null>;
+  /**
+   * Open cached (or looked-up) profile. Pass `overrideRef` to open a specific
+   * hit without waiting on cache state (e.g. after reject).
+   */
+  openCharacterBook: (
+    name: string,
+    overrideRef?: CharacterBookRef | null,
+  ) => Promise<void>;
+  /**
+   * Soft-match book pick: re-lookup in one army guide (or all if bookId null),
+   * persist, and open the resulting page.
+   */
+  openCharacterBookWithBookHint: (
+    name: string,
+    bookId: string | null,
+  ) => Promise<void>;
   isBookImported: (bookId: string) => boolean;
   /** True while any character→book profile lookup is in flight. */
   isMatchingProfiles: boolean;
@@ -98,6 +131,22 @@ function entryHit(entry: CharacterBookCacheEntry | undefined): CharacterBookRef 
     return undefined;
   }
   return entry.hit;
+}
+
+function locationToRef(hit: {
+  bookId: string;
+  page: number;
+  format: CharacterBookRef['format'];
+  score: number;
+  confidence: NonNullable<CharacterBookRef['confidence']>;
+}): CharacterBookRef {
+  return {
+    bookId: hit.bookId,
+    page: hit.page,
+    format: hit.format,
+    score: hit.score,
+    confidence: hit.confidence,
+  };
 }
 
 export const BookProvider: React.FC<{children: React.ReactNode}> = ({
@@ -327,19 +376,24 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
             imported,
             otherMeta,
             rejectedPages,
+            {allowSoft: true},
           );
+          // Don't clobber a user SET (high) that landed while we were scanning.
+          const raced = charCacheRef.current[trimmed]?.hit;
+          if (raced?.confidence === 'high') {
+            return raced;
+          }
           const ref: CharacterBookRef | null = hit
-            ? {
-                bookId: hit.bookId,
-                page: hit.page,
-                format: hit.format,
-                score: hit.score,
-              }
+            ? locationToRef(hit)
             : null;
           const fp = armyGuidesFingerprint(imported);
           const next = {
             ...charCacheRef.current,
-            [trimmed]: {hit: ref, rejectedPages},
+            [trimmed]: {
+              hit: ref,
+              rejectedPages:
+                charCacheRef.current[trimmed]?.rejectedPages ?? rejectedPages,
+            },
           };
           await persistCharCache(next, fp);
           return ref;
@@ -390,14 +444,10 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
           imported,
           otherMeta,
           rejectedPages,
+          {allowSoft: true},
         );
         const ref: CharacterBookRef | null = hit
-          ? {
-              bookId: hit.bookId,
-              page: hit.page,
-              format: hit.format,
-              score: hit.score,
-            }
+          ? locationToRef(hit)
           : null;
         const fp = armyGuidesFingerprint(imported);
         const next = {
@@ -419,48 +469,70 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
     ],
   );
 
-  // Native PDF viewer → JS reject confirmation
-  useEffect(() => {
-    const handler = (payload: {
-      characterName?: string;
-      bookId?: string;
-      page?: number;
-    }) => {
-      const n = payload?.characterName?.trim();
-      const b = payload?.bookId;
-      const p = payload?.page;
-      if (!n || !b || typeof p !== 'number') {
-        return;
+  const confirmCharacterBookMatch = useCallback(
+    async (
+      name: string,
+      bookId: string,
+      page: number,
+    ): Promise<CharacterBookRef> => {
+      const trimmed = name.trim();
+      if (!trimmed) {
+        throw new Error('No character name');
       }
-      rejectCharacterBookMatch(n, b, p).catch(err =>
-        console.warn('Reject match from PDF failed', err),
-      );
-    };
-    const sub = DeviceEventEmitter.addListener(
-      BOOK_MATCH_REJECTED_EVENT,
-      handler,
-    );
-    // Also listen via native module emitter when available
-    let nativeSub: {remove: () => void} | undefined;
-    try {
-      if (Platform.OS === 'android' && NativeModules.BookDocuments) {
-        const emitter = new NativeEventEmitter(NativeModules.BookDocuments);
-        nativeSub = emitter.addListener(BOOK_MATCH_REJECTED_EVENT, handler);
+      const prev = charCacheRef.current[trimmed];
+      const path = imported[bookId];
+      const format =
+        path?.toLowerCase().endsWith('.epub')
+          ? ('epub' as const)
+          : path?.toLowerCase().endsWith('.pdf')
+            ? ('pdf' as const)
+            : prev?.hit?.format;
+      // Visible page wins — not the original algo guess.
+      // Raise score to MIN so confirmed soft matches behave like high hits.
+      const ref: CharacterBookRef = {
+        bookId,
+        page,
+        format,
+        score: Math.max(prev?.hit?.score ?? 0, MIN_PROFILE_SCORE),
+        confidence: 'high',
+      };
+      const fp = armyGuidesFingerprint(imported);
+      const next = {
+        ...charCacheRef.current,
+        [trimmed]: {
+          hit: ref,
+          rejectedPages: prev?.rejectedPages ?? [],
+        },
+      };
+      // Sync before await so concurrent lookups see the confirm immediately.
+      charCacheRef.current = next;
+      await persistCharCache(next, fp);
+      return ref;
+    },
+    [imported, persistCharCache],
+  );
+
+  const resetCharacterBookMatch = useCallback(
+    async (name: string): Promise<CharacterBookRef | null> => {
+      const trimmed = name.trim();
+      if (!trimmed) {
+        return null;
       }
-    } catch {
-      /* DeviceEventEmitter is enough when native emits via RCTDeviceEventEmitter */
-    }
-    return () => {
-      sub.remove();
-      nativeSub?.remove();
-    };
-  }, [rejectCharacterBookMatch]);
+      const fp = armyGuidesFingerprint(imported);
+      // Drop hit + rejects so ensure can re-run soft/high lookup.
+      const next = {...charCacheRef.current};
+      delete next[trimmed];
+      await persistCharCache(next, fp);
+      return ensureCharacterBookLookup(trimmed);
+    },
+    [ensureCharacterBookLookup, imported, persistCharCache],
+  );
 
   const closeEpubViewer = useCallback(() => setEpubViewer(null), []);
 
   const openCharacterBook = useCallback(
-    async (name: string) => {
-      let ref = charCache[name]?.hit;
+    async (name: string, overrideRef?: CharacterBookRef | null) => {
+      let ref = overrideRef !== undefined ? overrideRef : charCache[name]?.hit;
       if (ref === undefined) {
         ref = await ensureCharacterBookLookup(name);
       }
@@ -475,6 +547,7 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
         OFFICIAL_CATALOG.find(b => b.id === ref!.bookId) ??
         otherBooks.find(b => b.id === ref!.bookId);
       const title = entry?.title ?? ref.bookId;
+      const softMatch = ref.confidence === 'soft';
 
       if (path.toLowerCase().endsWith('.epub')) {
         const index = await indexEpub(ref.bookId, [name]);
@@ -491,6 +564,7 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
           title,
           characterName: name,
           bookId: ref.bookId,
+          softMatch,
         });
         return;
       }
@@ -498,6 +572,7 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
         await bookDocuments.openStored(ref.bookId, ref.page, {
           characterName: name,
           bookId: ref.bookId,
+          softMatch,
         });
         return;
       }
@@ -505,6 +580,190 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
     },
     [charCache, ensureCharacterBookLookup, imported, otherBooks],
   );
+
+  const openCharacterBookWithBookHint = useCallback(
+    async (name: string, bookId: string | null) => {
+      const trimmed = name.trim();
+      if (!trimmed) {
+        throw new Error('No character name');
+      }
+      const prev = charCacheRef.current[trimmed];
+      const rejectedPages = prev?.rejectedPages ?? [];
+      beginMatching();
+      try {
+        const hit = await lookupCharacterInArmyGuides(
+          trimmed,
+          imported,
+          otherMeta,
+          rejectedPages,
+          {
+            allowSoft: true,
+            bookIds: bookId ? [bookId] : undefined,
+          },
+        );
+        const ref: CharacterBookRef | null = hit
+          ? locationToRef(hit)
+          : null;
+        const fp = armyGuidesFingerprint(imported);
+        const next = {
+          ...charCacheRef.current,
+          [trimmed]: {hit: ref, rejectedPages},
+        };
+        await persistCharCache(next, fp);
+        if (!ref) {
+          throw new Error('No book profile for this character');
+        }
+        await openCharacterBook(trimmed, ref);
+      } finally {
+        endMatching();
+      }
+    },
+    [
+      beginMatching,
+      endMatching,
+      imported,
+      openCharacterBook,
+      otherMeta,
+      persistCharCache,
+    ],
+  );
+
+
+  // PDF viewer writes SET/Reject/Reset to a durable queue (events are flaky
+  // while PdfViewerActivity is foreground). Drain on resume + mount.
+  useEffect(() => {
+    let busy = false;
+    const drain = async () => {
+      if (busy || Platform.OS !== 'android') {
+        return;
+      }
+      busy = true;
+      try {
+        const actions = await bookDocuments.pollPendingMatchActions();
+        for (const a of actions) {
+          const n = a.characterName?.trim();
+          if (!n) {
+            continue;
+          }
+          if (a.action === 'confirm' && a.bookId && a.page > 0) {
+            await confirmCharacterBookMatch(n, a.bookId, a.page);
+          } else if (a.action === 'reject' && a.bookId && a.page > 0) {
+            const next = await rejectCharacterBookMatch(n, a.bookId, a.page);
+            if (next) {
+              await openCharacterBook(n, next);
+            }
+          } else if (a.action === 'reset') {
+            const next = await resetCharacterBookMatch(n);
+            if (next) {
+              await openCharacterBook(n, next);
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Drain pending PDF match actions failed', err);
+      } finally {
+        busy = false;
+      }
+    };
+    drain().catch(() => undefined);
+    const sub = AppState.addEventListener('change', state => {
+      if (state === 'active') {
+        drain().catch(() => undefined);
+      }
+    });
+    return () => sub.remove();
+  }, [
+    confirmCharacterBookMatch,
+    openCharacterBook,
+    rejectCharacterBookMatch,
+    resetCharacterBookMatch,
+  ]);
+
+  // Native PDF viewer → JS reject / confirm / reset.
+  useEffect(() => {
+    type MatchPayload = {
+      characterName?: string;
+      bookId?: string;
+      page?: number;
+    };
+
+    const onReject = (payload: MatchPayload) => {
+      const n = payload?.characterName?.trim();
+      const b = payload?.bookId;
+      const p = payload?.page;
+      if (!n || !b || typeof p !== 'number') {
+        return;
+      }
+      (async () => {
+        try {
+          const next = await rejectCharacterBookMatch(n, b, p);
+          if (next) {
+            await openCharacterBook(n, next);
+          }
+        } catch (err) {
+          console.warn('Reject match from PDF failed', err);
+        }
+      })();
+    };
+
+    const onConfirm = (payload: MatchPayload) => {
+      const n = payload?.characterName?.trim();
+      const b = payload?.bookId;
+      const p = Number(payload?.page);
+      if (!n || !b || !Number.isFinite(p)) {
+        console.warn('Confirm match from PDF: bad payload', payload);
+        return;
+      }
+      confirmCharacterBookMatch(n, b, p).catch(err =>
+        console.warn('Confirm match from PDF failed', err),
+      );
+    };
+
+    const onReset = (payload: MatchPayload) => {
+      const n = payload?.characterName?.trim();
+      if (!n) {
+        return;
+      }
+      (async () => {
+        try {
+          const next = await resetCharacterBookMatch(n);
+          if (next) {
+            await openCharacterBook(n, next);
+          }
+        } catch (err) {
+          console.warn('Reset match from PDF failed', err);
+        }
+      })();
+    };
+
+    const subs = [
+      DeviceEventEmitter.addListener(BOOK_MATCH_REJECTED_EVENT, onReject),
+      DeviceEventEmitter.addListener(BOOK_MATCH_CONFIRMED_EVENT, onConfirm),
+      DeviceEventEmitter.addListener(BOOK_MATCH_RESET_EVENT, onReset),
+    ];
+    const nativeSubs: {remove: () => void}[] = [];
+    try {
+      if (Platform.OS === 'android' && NativeModules.BookDocuments) {
+        const emitter = new NativeEventEmitter(NativeModules.BookDocuments);
+        nativeSubs.push(
+          emitter.addListener(BOOK_MATCH_REJECTED_EVENT, onReject),
+          emitter.addListener(BOOK_MATCH_CONFIRMED_EVENT, onConfirm),
+          emitter.addListener(BOOK_MATCH_RESET_EVENT, onReset),
+        );
+      }
+    } catch {
+      /* DeviceEventEmitter is enough when native emits via RCTDeviceEventEmitter */
+    }
+    return () => {
+      subs.forEach(s => s.remove());
+      nativeSubs.forEach(s => s.remove());
+    };
+  }, [
+    confirmCharacterBookMatch,
+    openCharacterBook,
+    rejectCharacterBookMatch,
+    resetCharacterBookMatch,
+  ]);
 
   const isMatchingProfiles = matchingCount > 0;
 
@@ -522,7 +781,10 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
       getCachedRef,
       ensureCharacterBookLookup,
       rejectCharacterBookMatch,
+      confirmCharacterBookMatch,
+      resetCharacterBookMatch,
       openCharacterBook,
+      openCharacterBookWithBookHint,
       isBookImported,
       isMatchingProfiles,
       epubViewer,
@@ -540,7 +802,10 @@ export const BookProvider: React.FC<{children: React.ReactNode}> = ({
       getCachedRef,
       ensureCharacterBookLookup,
       rejectCharacterBookMatch,
+      confirmCharacterBookMatch,
+      resetCharacterBookMatch,
       openCharacterBook,
+      openCharacterBookWithBookHint,
       isBookImported,
       isMatchingProfiles,
       epubViewer,

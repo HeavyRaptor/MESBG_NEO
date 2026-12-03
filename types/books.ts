@@ -17,6 +17,9 @@ export interface BookCatalogEntry {
   custom?: boolean;
 }
 
+/** How sure the live scorer is about this page. */
+export type BookMatchConfidence = 'high' | 'soft';
+
 /** Resolved (and usually cached) character → profile location. */
 export interface CharacterBookRef {
   bookId: string;
@@ -24,6 +27,8 @@ export interface CharacterBookRef {
   page: number;
   format?: BookFormat;
   score?: number;
+  /** high = score >= MIN_PROFILE_SCORE; soft = best 0 < score < 90 guess. */
+  confidence?: BookMatchConfidence;
 }
 
 /** User-rejected (bookId, page) pairs for a character. */

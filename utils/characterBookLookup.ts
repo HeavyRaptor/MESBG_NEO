@@ -45,6 +45,8 @@ export type CharacterBookLocation = {
   page: number;
   format: 'epub' | 'pdf';
   score: number;
+  /** high = score >= MIN_PROFILE_SCORE; soft = best guess with 0 < score < 90. */
+  confidence: 'high' | 'soft';
 };
 
 /** Minimum score to treat a page as the character's profile (not a mention). */
@@ -60,6 +62,7 @@ type PageHit = {
   page: number;
   score: number;
   text: string;
+  confidence: 'high' | 'soft';
 };
 
 function normalize(s: string): string {
@@ -138,8 +141,9 @@ export function nameVariants(displayName: string): string[] {
   }
   // Parenthetical alias alone: "Strider" — skip generic race/type words
   // ("Man" matched every Man-race profile for "Grimbeorn (Man)").
+  // King of Men (Realm) keeps only the base title — realm is not on the sheet.
   const paren = /\(([^)]+)\)/.exec(displayName);
-  if (paren) {
+  if (paren && !/^king of men\s*\(/i.test(displayName.trim())) {
     const alias = normalize(paren[1]);
     if (alias && !GENERIC_PAREN_ALIASES.has(alias)) {
       add(alias);
@@ -151,7 +155,7 @@ export function nameVariants(displayName: string): string[] {
     add(normalize(displayName.replace(/\s+leader$/i, '')));
   }
   // Siege engines print "… Siege Crew" (and "one is a Siege Veteran"), or
-  // occasionally drop "Siege" ("Iron Hills Dwarf Crew").
+  // occasionally drop "Siege" (e.g. catalog "Iron Hills Dwarf Crew").
   if (/\bsiege veteran$/i.test(displayName.trim())) {
     add(normalize(displayName.replace(/\bsiege veteran$/i, 'Siege Crew')));
     add(normalize(displayName.replace(/\bsiege veteran$/i, 'Crew')));
@@ -226,9 +230,13 @@ export function scoreProfilePage(text: string, displayName: string): number {
     nt.includes(` ${normalize(displayName)} `);
   // Same for distinctive parentheticals: "Nazgul of Dol Guldur (Witch King)"
   // vs "(Dark Headsman)" share one intro header — require the form on-page.
+  // Exception: "King of Men (Gondor|…)" — one shared sheet titled only
+  // "King of Men"; realm is catalog-only (keep special-rules data per realm).
+  const isKingOfMenRealm = /^king of men\s*\(/i.test(displayName.trim());
   const parenRaw = /\(([^)]+)\)/.exec(displayName)?.[1];
   const distinctiveParen = parenRaw ? normalize(parenRaw) : '';
   const pageHasParenForm =
+    isKingOfMenRealm ||
     !distinctiveParen ||
     GENERIC_PAREN_ALIASES.has(distinctiveParen) ||
     nt.includes(` ${distinctiveParen} `) ||
@@ -534,6 +542,7 @@ export function pageOwnedByCharacter(
 /**
  * Best uncontested profile page for `displayName`.
  * Tries high scores first; skips pages another catalog name owns.
+ * With softFallback, returns the best page with score in (0, MIN) when no high hit.
  */
 export function bestPageInBook(
   pages: string[],
@@ -542,12 +551,15 @@ export function bestPageInBook(
     /** 1-based pages to skip (manual rejects). */
     excludedPages?: number[];
     competitors?: string[];
+    /** When no high hit, return best page with score in (0, MIN). */
+    softFallback?: boolean;
   },
 ): PageHit | null {
   // Sync path used by unit tests (in-memory page arrays).
   const excluded = new Set(opts?.excludedPages ?? []);
   const competitors = opts?.competitors ?? catalogCompetitorNames();
   const candidates: PageHit[] = [];
+  let softBest: PageHit | null = null;
   for (let i = 0; i < pages.length; i++) {
     const page = i + 1;
     if (excluded.has(page)) {
@@ -567,10 +579,27 @@ export function bestPageInBook(
         }
       }
     }
+    if (
+      score > 0 &&
+      score < MIN_PROFILE_SCORE &&
+      (!softBest || score > softBest.score)
+    ) {
+      softBest = {
+        page,
+        score,
+        text: ownershipText,
+        confidence: 'soft',
+      };
+    }
     if (score < MIN_PROFILE_SCORE) {
       continue;
     }
-    candidates.push({page, score, text: ownershipText});
+    candidates.push({
+      page,
+      score,
+      text: ownershipText,
+      confidence: 'high',
+    });
   }
   candidates.sort((a, b) => b.score - a.score || a.page - b.page);
 
@@ -579,6 +608,9 @@ export function bestPageInBook(
     if (owned) {
       return hit;
     }
+  }
+  if (opts?.softFallback && softBest) {
+    return softBest;
   }
   return null;
 }
@@ -593,6 +625,7 @@ async function bestPageInBookSource(
   opts?: {
     excludedPages?: number[];
     competitors?: string[];
+    softFallback?: boolean;
   },
 ): Promise<PageHit | null> {
   if (source.kind === 'memory') {
@@ -602,6 +635,7 @@ async function bestPageInBookSource(
   const excluded = new Set(opts?.excludedPages ?? []);
   const competitors = opts?.competitors ?? catalogCompetitorNames();
   const candidates: PageHit[] = [];
+  let softBest: PageHit | null = null;
   const n = pageCountOf(source);
 
   for (let i = 0; i < n; i++) {
@@ -622,10 +656,27 @@ async function bestPageInBookSource(
         ownershipText = withNext;
       }
     }
+    if (
+      score > 0 &&
+      score < MIN_PROFILE_SCORE &&
+      (!softBest || score > softBest.score)
+    ) {
+      softBest = {
+        page,
+        score,
+        text: ownershipText,
+        confidence: 'soft',
+      };
+    }
     if (score < MIN_PROFILE_SCORE) {
       continue;
     }
-    candidates.push({page, score, text: ownershipText});
+    candidates.push({
+      page,
+      score,
+      text: ownershipText,
+      confidence: 'high',
+    });
   }
   candidates.sort((a, b) => b.score - a.score || a.page - b.page);
 
@@ -635,6 +686,9 @@ async function bestPageInBookSource(
       return hit;
     }
   }
+  if (opts?.softFallback && softBest) {
+    return softBest;
+  }
   return null;
 }
 
@@ -643,17 +697,37 @@ export type ImportedBookHint = {
   title?: string;
 };
 
+export type LookupArmyGuidesOpts = {
+  /** Limit search to these book ids (subset of army guides). */
+  bookIds?: string[];
+  /**
+   * When no high (≥ MIN) hit exists, return the best page with score in (0, MIN).
+   * Default true so the UI can show `?` for soft matches.
+   */
+  allowSoft?: boolean;
+};
+
 async function lookupCharacterInArmyGuidesUnqueued(
   displayName: string,
   imported: Record<string, string>,
   _hints: ImportedBookHint[] = [],
   excluded: ExcludedBookPage[] = [],
+  opts: LookupArmyGuidesOpts = {},
 ): Promise<CharacterBookLocation | null> {
-  let winner: CharacterBookLocation | null = null;
+  const allowSoft = opts.allowSoft !== false;
+  const idFilter = opts.bookIds?.length
+    ? new Set(opts.bookIds)
+    : null;
+
+  let highWinner: CharacterBookLocation | null = null;
+  let softWinner: CharacterBookLocation | null = null;
 
   const competitors = catalogCompetitorNames();
 
   for (const bookId of ARMY_GUIDE_IDS) {
+    if (idFilter && !idFilter.has(bookId)) {
+      continue;
+    }
     const path = imported[bookId];
     if (!path) {
       continue;
@@ -674,21 +748,30 @@ async function lookupCharacterInArmyGuidesUnqueued(
     const hit = await bestPageInBookSource(loaded, displayName, {
       excludedPages,
       competitors,
+      softFallback: allowSoft,
     });
     if (!hit) {
       continue;
     }
-    if (!winner || hit.score > winner.score) {
-      winner = {
-        bookId,
-        page: hit.page,
-        format: loaded.format,
-        score: hit.score,
-      };
+    const loc: CharacterBookLocation = {
+      bookId,
+      page: hit.page,
+      format: loaded.format,
+      score: hit.score,
+      confidence: hit.confidence,
+    };
+    if (hit.confidence === 'high') {
+      if (!highWinner || hit.score > highWinner.score) {
+        highWinner = loc;
+      }
+    } else if (allowSoft) {
+      if (!softWinner || hit.score > softWinner.score) {
+        softWinner = loc;
+      }
     }
   }
 
-  return winner;
+  return highWinner ?? softWinner;
 }
 
 /**
@@ -701,6 +784,7 @@ export function lookupCharacterInArmyGuides(
   imported: Record<string, string>,
   hints: ImportedBookHint[] = [],
   excluded: ExcludedBookPage[] = [],
+  opts?: LookupArmyGuidesOpts,
 ): Promise<CharacterBookLocation | null> {
   return enqueueLookup(() =>
     lookupCharacterInArmyGuidesUnqueued(
@@ -708,6 +792,7 @@ export function lookupCharacterInArmyGuides(
       imported,
       hints,
       excluded,
+      opts,
     ),
   );
 }

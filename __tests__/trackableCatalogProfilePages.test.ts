@@ -6,7 +6,10 @@ jest.mock('../utils/bookDocuments', () =>
   require('./helpers/nodeBookDocuments'),
 );
 
-import {lookupCharacterInArmyGuides} from '../utils/characterBookLookup';
+import {
+  lookupCharacterInArmyGuides,
+  MIN_PROFILE_SCORE,
+} from '../utils/characterBookLookup';
 import {getTrackableMesbgProfiles} from '../utils/mesbgProfiles';
 import {
   ARMY_GUIDE_IMPORTED,
@@ -26,8 +29,12 @@ beforeAll(() => {
 
 describe('Trackable catalog → army-guide confirmation pages (live books)', () => {
   it.each(cases)('$name', async ({name, expected}) => {
-    const hit = await lookupCharacterInArmyGuides(name, ARMY_GUIDE_IMPORTED);
+    const hit = await lookupCharacterInArmyGuides(name, ARMY_GUIDE_IMPORTED, [], [], {
+      allowSoft: false,
+    });
     expect(hit).not.toBeNull();
+    expect(hit!.confidence).toBe('high');
+    expect(hit!.score).toBeGreaterThanOrEqual(MIN_PROFILE_SCORE);
     expect(hit!.bookId).toBe(expected!.bookId);
     expect(hit!.format).toBe(expected!.format);
     expect(hit!.page).toBe(expected!.page);

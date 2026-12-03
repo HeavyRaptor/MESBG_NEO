@@ -40,7 +40,7 @@
     "Iron Hills Goat Rider": 29,
     "Iron Hills Ballista": 30,
     "Iron Hills Dwarf Crew": 30,
-    "Iron Hills Dwarf Siege Veteran": 30,
+    "Iron Hills Siege Veteran": 30,
     "Iron Hills Chariot": 31,
     "Thorin Oakenshield, King Under the Mountain": 32,
     "Fili the Dwarf, Champion of Erebor": 33,
@@ -219,7 +219,7 @@
     "30": [
       "Iron Hills Ballista",
       "Iron Hills Dwarf Crew",
-      "Iron Hills Dwarf Siege Veteran"
+      "Iron Hills Siege Veteran"
     ],
     "31": [
       "Iron Hills Chariot"

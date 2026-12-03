@@ -65,7 +65,7 @@ Coverage vs full catalog: [`docs/profile-map-coverage.md`](profile-map-coverage.
 | 27 | Iron Hills Captain |
 | 28 | Iron Hills Warrior |
 | 29 | Iron Hills Goat Rider |
-| 30 | Iron Hills Ballista · Iron Hills Dwarf Crew · Iron Hills Dwarf Siege Veteran |
+| 30 | Iron Hills Ballista · Iron Hills Dwarf Crew · Iron Hills Siege Veteran |
 | 31 | Iron Hills Chariot |
 | 32 | Thorin Oakenshield, King Under the Mountain |
 | 33 | Fili the Dwarf, Champion of Erebor · Kili the Dwarf, Champion of Erebor |
