@@ -33,7 +33,7 @@ const OFFICIAL_IDS = new Set(OFFICIAL_CATALOG.map(b => b.id));
 const OTHER_BOOKS_KEY = '@mesbg/otherBooks/v1';
 // Bump when lookup sources/scorer/cache shape change so stale hits clear.
 /** Bump when lookup strategy changes or stale misses must clear. */
-const CHAR_BOOK_CACHE_KEY = '@mesbg/characterBookCache/v16';
+const CHAR_BOOK_CACHE_KEY = '@mesbg/characterBookCache/v19';
 
 /** Native PDF viewer emits this after a confirmed reject. */
 export const BOOK_MATCH_REJECTED_EVENT = 'mesbgBookMatchRejected';

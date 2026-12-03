@@ -48,7 +48,13 @@ export type CharacterBookLocation = {
 };
 
 /** Minimum score to treat a page as the character's profile (not a mention). */
-export const MIN_PROFILE_SCORE = 100;
+export const MIN_PROFILE_SCORE = 90;
+
+/**
+ * Both query and a higher-scoring roommate at/above this look like real profile
+ * cards on the same page (shared sheet) — roommate does not steal ownership.
+ */
+export const SHARED_SHEET_MIN = 100;
 
 type PageHit = {
   page: number;
@@ -139,6 +145,17 @@ export function nameVariants(displayName: string): string[] {
       add(alias);
     }
   }
+  // Army-list "Leader" role is not printed on the profile title
+  // ("Uruk-hai Captain Leader" → "Uruk-hai Captain").
+  if (/\bleader$/i.test(displayName.trim())) {
+    add(normalize(displayName.replace(/\s+leader$/i, '')));
+  }
+  // Siege engines print "… Siege Crew" (and "one is a Siege Veteran"), or
+  // occasionally drop "Siege" ("Iron Hills Dwarf Crew").
+  if (/\bsiege veteran$/i.test(displayName.trim())) {
+    add(normalize(displayName.replace(/\bsiege veteran$/i, 'Siege Crew')));
+    add(normalize(displayName.replace(/\bsiege veteran$/i, 'Crew')));
+  }
   return out.sort((a, b) => b.length - a.length);
 }
 
@@ -171,11 +188,8 @@ function beforeCommaBase(displayName: string): string {
   return normalize(displayName.split(',')[0].replace(/\([^)]*\)/g, ' '));
 }
 
-/**
- * Army composition / force-org list pages list many "Name …… N points" rows
- * (Black Riders, etc.) and must not outrank the actual profile sheet.
- */
-function isArmyListPage(raw: string, nt: string): boolean {
+/** Explicit force-org / army-list chrome (not mere upgrade option rows). */
+function isExplicitArmyListPage(nt: string): boolean {
   if (/\barmy composition\b/i.test(nt)) {
     return true;
   }
@@ -185,12 +199,12 @@ function isArmyListPage(raw: string, nt: string): boolean {
   ) {
     return true;
   }
-  // Dotted leaders into a points cost — typical list layout, not a profile.
-  const listRows = (raw.match(/\.{3,}\s*\d+\s*points/gi) ?? []).length;
-  if (listRows >= 3) {
-    return true;
-  }
   return false;
+}
+
+/** Dotted "Name …… N points" rows — army lists and option-heavy profiles both use these. */
+function dottedPointsRowCount(raw: string): number {
+  return (raw.match(/\.{3,}\s*\d+\s*points/gi) ?? []).length;
 }
 
 /**
@@ -305,15 +319,24 @@ export function scoreProfilePage(text: string, displayName: string): number {
       score += 15;
     }
 
-    // Penalize TOC / army-list style pages (many dotted leaders, many POINTS)
+    // Penalize TOC / army-list style pages (many dotted leaders, many POINTS).
+    // Explicit "Army Composition" / Heroes-of-* lists always pay the penalty —
+    // even if a list row looks like NAME……POINTS (that is not a profile sheet).
+    // Option-heavy profile sheets also have many dotted rows; skip that heuristic
+    // once we already have a strong header for this variant.
     const pointsCount = (raw.match(/\bPOINTS\b/gi) ?? []).length;
-    if (pointsCount >= 8) {
-      score -= 80;
-    }
-    // Force-org lists (Black Riders, etc.): name……N points rows look like headers
-    // but are not profile sheets — even when POINTS count is low.
-    if (isArmyListPage(raw, nt)) {
+    if (isExplicitArmyListPage(nt)) {
       score -= 160;
+      if (pointsCount >= 8) {
+        score -= 80;
+      }
+    } else if (!strongHeader) {
+      if (pointsCount >= 8) {
+        score -= 80;
+      }
+      if (dottedPointsRowCount(raw) >= 3) {
+        score -= 160;
+      }
     }
 
     // Sibling form collision: "Grimbeorn (Man)" must not win on the Bear sheet.
@@ -474,8 +497,12 @@ export function catalogCompetitorNames(): string[] {
 }
 
 /**
- * True when `displayName` scores as a profile on this page and no other
- * catalog name scores strictly higher (page "belongs" to the query).
+ * True when `displayName` scores as a profile on this page.
+ *
+ * A higher-scoring catalog roommate blocks ownership unless both scores look
+ * like profile cards on the same sheet (shared-sheet co-tenancy): each at or
+ * above SHARED_SHEET_MIN. That covers dual-profile PDF pages without a curated
+ * peer list.
  */
 export function pageOwnedByCharacter(
   pageText: string,
@@ -491,9 +518,15 @@ export function pageOwnedByCharacter(
     if (!other || normalize(other) === self) {
       continue;
     }
-    if (scoreProfilePage(pageText, other) > score) {
-      return {owned: false, score};
+    const otherScore = scoreProfilePage(pageText, other);
+    if (otherScore <= score) {
+      continue;
     }
+    // Shared sheet: both read as profile cards → allow co-tenancy.
+    if (score >= SHARED_SHEET_MIN && otherScore >= SHARED_SHEET_MIN) {
+      continue;
+    }
+    return {owned: false, score};
   }
   return {owned: true, score};
 }

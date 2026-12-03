@@ -6,7 +6,7 @@
     "pdf": "assets/pdf/Armies of LotR.pdf",
     "note": "Manual profile-card map. PDF page = printed page. Keys prefer assets/mesbg_profiles.json names. Witch-King A/B/C → sheet start 141; Ringwraith A/B/C → sheet start 143; Meriadoc Brandybuck, Esquire of Rohan → 36.",
     "curatedAt": "2026-12-03T09:27:14.484Z",
-    "entryCount": 183,
+    "entryCount": 180,
     "unmatchedBookNames": []
   },
   "entries": {
@@ -185,12 +185,9 @@
     "Mordor Troll Chieftain Leader": 156,
     "Uruk-hai Captain Leader": 168,
     "Uruk-hai Siege Veteran": 169,
-    "Great Beast": 192,
     "Howdah": 192,
-    "Howdah (Great Beast)": 192,
     "Royal War Mumak": 192,
     "Haradrim Commander": 193,
-    "Mumak": 193,
     "Corsair Captain Leader": 197,
     "Corsair Siege Veteran": 200
   },
@@ -587,15 +584,12 @@
     ],
     "192": [
       "Mumak War Leader",
-      "Great Beast",
       "Howdah",
-      "Howdah (Great Beast)",
       "Royal War Mumak"
     ],
     "193": [
       "War Mumak of Harad",
-      "Haradrim Commander",
-      "Mumak"
+      "Haradrim Commander"
     ],
     "195": [
       "Haradrim Chieftain"
